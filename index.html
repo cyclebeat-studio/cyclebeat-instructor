@@ -53,6 +53,8 @@ details.wizbox{border:1px solid #2a2a2a;border-radius:12px;padding:10px 12px}det
 .blk .sw{border-radius:4px;align-self:stretch}
 .blk .t{font-size:13px;color:#a3a3a3}.blk b{font-size:17px}.blk p{margin:3px 0 0;font-size:14px;color:#cfcfcf}
 audio{width:100%}
+.tbar{display:flex;gap:10px}.tbar button{min-height:46px;font-size:16px;width:auto;flex:1}
+.sala{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:14px 16px;min-height:72px}.sala small{font-size:13px;font-weight:400;opacity:.75}
 .lock{font-size:13px;color:#a3a3a3;border-left:3px solid var(--acc);padding-left:10px}
 </style>
 </head>
@@ -69,11 +71,27 @@ audio{width:100%}
 
 <!-- 2. Mis clases -->
 <div id="vHome" class="col hide">
- <button class="pri" id="new">+ Crear una clase nueva</button>
+ <button class="pri" id="sala">▶ Dar la clase en la sala</button>
+ <button id="new">+ Crear una clase nueva</button>
  <h2>Mis clases</h2>
  <div id="lst" class="col"></div>
- <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La laptop del estudio las recibe sola por internet cuando está prendida.</div>
+ <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="logout" style="margin-top:18px">Salir (cambiar de código)</button>
+</div>
+
+<!-- 2b. Dar la clase: abrir el control de la laptop del estudio, sin escanear el código QR -->
+<div id="vSala" class="col hide">
+ <div class="tbar"><button id="salaBack">‹ Mis clases</button></div>
+ <h2>Dar la clase en la sala</h2>
+ <div class="note">Tu teléfono y la sala tienen que estar en la misma red wifi.</div>
+ <button class="pri sala" id="sWifi">Wifi del estudio<small id="sWifiTx">Buscando la sala…</small></button>
+ <button class="sala" id="sLocal">Wifi del estudio, sin internet<small>Si el estudio se quedó sin internet pero el wifi sigue prendido</small></button>
+ <div class="card">
+  <b>Respaldo: red propia de la sala</b>
+  <div class="note">Si falla el wifi del estudio: en el panel de CYCLEBEAT de la sala pulsa «Prender red de la laptop», conecta tu teléfono a la red <b>CYCLEBEAT-SALA</b> (la contraseña sale en el panel) y luego toca aquí.</div>
+  <button class="sala" id="sHot">Estoy conectado a CYCLEBEAT-SALA<small>No necesita internet</small></button>
+ </div>
+ <div class="note">Se abre el control de la clase. Para volver a tus clases, regresa con el botón «atrás» o «Listo».</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -93,6 +111,7 @@ audio{width:100%}
 
 <!-- 4. Ver / estudiar una clase -->
 <div id="vCls" class="col hide">
+ <div class="tbar"><button id="back">‹ Mis clases</button><button id="del" class="dng">Borrar esta clase</button></div>
  <h2 id="cT"></h2>
  <div class="note" id="cSub"></div>
  <div id="cState" class="card"></div>
@@ -104,10 +123,8 @@ audio{width:100%}
   <div><span>Cadencia · carga</span><b id="nRk">—</b></div>
   <div><span>Siguiente</span><b id="nNx">—</b></div>
  </div>
- <div class="lock">La planimetría queda fija. Solo se proyecta y se da la clase con la laptop del estudio.</div>
+ <div class="lock">La planimetría queda fija. Solo se proyecta y se da la clase en la sala.</div>
  <div id="blks" class="col"></div>
- <button id="back">Volver a mis clases</button>
- <button id="del" class="dng">Borrar esta clase</button>
 </div>
 
 <script src="common.js"></script>
@@ -117,7 +134,7 @@ audio{width:100%}
 {
 const $=i=>document.getElementById(i);
 $('logo').innerHTML=logo();
-const views=['vLogin','vHome','vNew','vCls'];
+const views=['vLogin','vHome','vSala','vNew','vCls'];
 const show=v=>{views.forEach(x=>$(x).classList.toggle('hide',x!==v));scrollTo(0,0)};
 const localDate=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
@@ -142,7 +159,7 @@ $('enter').onclick=async()=>{
 $('logout').onclick=()=>{if(confirm('¿Salir? Tus clases siguen guardadas en este teléfono.')){localStorage.removeItem('cb_yo');start()}};
 
 /* ---------- Mis clases ---------- */
-const CHIP={local:['loc','Sin enviar'],subiendo:['wait','Enviando…'],enviada:['wait','En la nube · esperando la laptop'],recibida:['ok','En la laptop ✓']};
+const CHIP={local:['loc','Sin enviar'],subiendo:['wait','Enviando…'],enviada:['wait','En la nube · esperando la sala'],recibida:['ok','En la sala ✓']};
 async function home(){
  const y=yo();$('who').textContent=y?y.nombre:'';show('vHome');
  const l=(await todas()).filter(r=>!y||r.code===y.code).sort((a,b)=>String(b.fec).localeCompare(String(a.fec))||String(b.creado).localeCompare(String(a.creado)));
@@ -188,7 +205,7 @@ const enviando={};let lock=null;
 // Borrar una clase del teléfono (y cortar su envío si estaba subiendo)
 $('del').onclick=async()=>{
  if(!C)return;const r=C,sub=!!enviando[r.id]||r.estado==='subiendo'||r.estado==='local';
- if(!confirm(sub?'¿Cancelar el envío y borrar «'+r.nom+'» de este teléfono? La laptop no la recibirá.':r.estado==='recibida'?'¿Borrar «'+r.nom+'» de este teléfono? Sigue guardada en la laptop del estudio.':'¿Borrar «'+r.nom+'» de este teléfono? Ya está en la nube y la laptop la recibirá igual.'))return;
+ if(!confirm(sub?'¿Cancelar el envío y borrar «'+r.nom+'» de este teléfono? La sala no la recibirá.':r.estado==='recibida'?'¿Borrar «'+r.nom+'» de este teléfono? Sigue guardada en la sala.':'¿Borrar «'+r.nom+'» de este teléfono? Ya está en la nube y la sala la recibirá igual.'))return;
  CANCEL.add(r.id);const e=enviando[r.id];if(e&&e.w){e.w.terminate();e.ko&&e.ko(new Error('cancelada'))}
  localStorage.removeItem('cb_sub_'+r.id);await tx('readwrite',s=>s.delete(r.id));
  $('au').pause();C=null;home();
@@ -261,7 +278,7 @@ function estadoUI(err){
  if(!C)return;const r=C,e=enviando[r.id],c=e?CHIP.subiendo:(CHIP[r.estado]||CHIP.local);
  $('cState').innerHTML='<div><span class="chip '+c[0]+'">'+c[1]+'</span></div>'+
   (e?'<div class="bar"><i style="width:'+Math.round(e.f*100)+'%"></i></div><div class="note">'+esc(e.tx)+'<br>Puedes estudiar la clase o cambiar a otra app mientras tanto; solo no la cierres del todo.</div>':
-  '<div class="note">'+(err?esc(err):r.estado==='recibida'?'Ya está en la laptop del estudio, lista para montarla en la sala.':r.estado==='enviada'?'Ya está en la nube. La laptop la descargará sola cuando esté prendida.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':''));
+  '<div class="note">'+(err?esc(err):r.estado==='recibida'?'Ya está en la sala, lista para montarla.':r.estado==='enviada'?'Ya está en la nube. La sala la descargará sola cuando el programa esté abierto.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':''));
  if($('retry'))$('retry').onclick=()=>{vivo(true);enviar(C)};
 }
 function pinta(){
@@ -275,6 +292,21 @@ $('au').ontimeupdate=pinta;
 $('prof').onclick=e=>{if(!C)return;const r=$('prof').getBoundingClientRect();$('au').currentTime=(e.clientX-r.left)/r.width*C.clase.T;pinta()};
 $('blks').onclick=e=>{const x=e.target.closest('[data-i]');if(x&&C){$('au').currentTime=C.clase.blocks[+x.dataset.i].s+.05;pinta()}};
 $('back').onclick=()=>{$('au').pause();C=null;home()};
+/* ---------- Dar la clase en la sala ---------- */
+const SALA=()=>{try{return JSON.parse(localStorage.cb_sala||'null')||{}}catch(e){return{}}};
+const irA=u=>{location.href=u};
+$('sala').onclick=async()=>{
+ show('vSala');let s=SALA();const pinta=(tx)=>{$('sWifiTx').textContent=tx};
+ pinta(s.ips?'Sala: '+s.ips.split(',')[0]+' (última conocida) · revisando…':'Buscando la sala…');
+ try{const d=await fbReq('/sala/laptop');const o=fromFS(d);if(o.ips){s={ips:o.ips,port:o.port,upd:o.upd};localStorage.cb_sala=JSON.stringify(s)}}catch(e){}
+ const s2=SALA();
+ pinta(s2.ips?'Sala: '+s2.ips.split(',')[0]+(s2.upd?' · vista '+new Date(s2.upd).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''):'Todavía no se encontró la sala: abre CYCLEBEAT con la nube conectada, o usa las otras opciones.');
+};
+const puerto=()=>SALA().port||8080;
+$('sWifi').onclick=()=>{const s=SALA();if(!s.ips){alert('Todavía no se encontró la sala. Revisa que CYCLEBEAT esté abierto y con la nube conectada, o usa las otras opciones.');return}irA('http://'+s.ips.split(',')[0]+':'+puerto()+'/instructor')};
+$('sLocal').onclick=()=>irA('http://cyclebeat.local:'+puerto()+'/instructor');
+$('sHot').onclick=()=>irA('http://192.168.137.1:'+puerto()+'/instructor');
+$('salaBack').onclick=home;
 
 function start(){if(yo())home();else{$('who').textContent='';show('vLogin')}}
 start();
