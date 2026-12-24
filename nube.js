@@ -10,7 +10,8 @@ const FB=(()=>{
  c.docs=c.fs+'/projects/'+c.project+'/databases/(default)/documents';
  return c;
 })();
-const PARTE=700000; // bytes por trozo (Firestore admite hasta 1 MB por documento)
+const PARTE=780000; // bytes por trozo (las reglas admiten hasta 800 000 por trozo)
+const HILOS=6;      // trozos que suben a la vez
 
 /* ---------- Sesión (anónima; el permiso lo da el código del instructor) ---------- */
 const Ses={get(){try{return JSON.parse(localStorage.cb_ses||'null')}catch(e){return null}},set(s){localStorage.cb_ses=JSON.stringify(s)}};
@@ -61,9 +62,9 @@ async function fbSubir(r,paq,onProg,guardar){
  let k=0;const una=async()=>{while(k<pend.length){const i=pend[k++];
   const parte=paq.bytes.subarray(i*PARTE,Math.min(paq.bytes.length,(i+1)*PARTE));
   for(let t=0;;t++){try{await fbReq('/buzon/'+r.id+'/partes/p'+String(i).padStart(4,'0'),{method:'PATCH',body:JSON.stringify(toFS({d:parte}))});break}
-   catch(e){if(t>=4||e.status===403)throw e;await new Promise(z=>setTimeout(z,1500*(t+1)))}}
-  hechas.add(i);r.subida.hechas=[...hechas];await guardar(r);onProg&&onProg(hechas.size/n)}};
- await Promise.all([una(),una(),una()]);
+   catch(e){if(t>=7||e.status===403)throw e;await new Promise(z=>setTimeout(z,Math.min(10000,1500*(t+1))))}}
+  hechas.add(i);r.subida.hechas=[...hechas];await guardar(r);onProg&&onProg(hechas.size/n,hechas.size*PARTE,paq.bytes.length)}};
+ await Promise.all(Array.from({length:HILOS},una));
  await fbReq('/buzon/'+r.id+'?updateMask.fieldPaths=estado&updateMask.fieldPaths=subido',{method:'PATCH',body:JSON.stringify(toFS({estado:'listo',subido:new Date().toISOString()}))});
 }
 async function fbEstado(id){try{return fromFS(await fbReq('/buzon/'+id))}catch(e){if(e.status===404)return null;throw e}}

@@ -153,7 +153,7 @@ let revisando=false;
 async function revisar(l){
  if(revisando)return;revisando=true;
  try{for(const r of l){
-  if(r.estado==='subiendo'){await enviar(r,true);continue}
+  if(r.estado==='subiendo'||r.estado==='local'){enviar(r,true);continue}
   if(r.estado!=='enviada')continue;
   const d=await fbEstado(r.id);
   if(!d||d.estado==='recibido'){r.estado='recibida';await guardar(r);if(!$('vHome').classList.contains('hide'))home()}
@@ -176,37 +176,49 @@ $('gen').onclick=async()=>{
   const id=(slug(y.nombre)+'-'+slug(nom)+'-'+$('fec').value).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
   const clase={id,ins:y.nombre,nom,fec:$('fec').value,file:f.name,src:'telefono',upd:new Date().toISOString(),T:A.T,bpm:A.bpm,en:A.en,gp:A.gp,on:cbPackOn(A.on),set:{o:O,warn:10},blocks};
   const r={id,code:y.code,ins:y.nombre,nom,fec:clase.fec,file:f.name,ext,creado:clase.upd,estado:'local',clase,audio:f};
-  await guardar(r);prog(null);
-  await enviar(r);
-  abrir(id);
+  await guardar(r);prog(null);msg('');
+  abrir(id);enviar(r); // se envía de fondo mientras el instructor ya ve su clase
  }catch(e){msg(e.message);prog(null)}
  finally{$('gen').disabled=false}
 };
-// Envía la clase a la nube (o continúa el envío). Si no hay internet queda guardada y se reintenta luego.
+// Envía la clase a la nube (o continúa el envío) de fondo. Si no hay internet queda guardada y se reintenta luego.
+const enviando={};let lock=null;
+const mb=x=>(x/1048576).toFixed(1);
 async function enviar(r,quieto){
+ if(enviando[r.id])return;enviando[r.id]={f:0,t0:Date.now(),b0:null,tx:'Preparando el envío…'};estadoUI();
+ try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}
  try{
   if(r.estado==='local'){r.estado='subiendo';await guardar(r)}
-  if(!quieto)msg('Preparando el envío…');
   const paq=await fbPaquete(JSON.stringify(r.clase),r.audio);
-  await fbSubir(r,paq,f=>{if(!quieto){msg('Enviando a la nube: '+Math.round(f*100)+' %');prog(f)}},guardar);
-  r.estado='enviada';delete r.subida;await guardar(r);if(!quieto){msg('');prog(null)}
- }catch(e){if(!quieto){prog(null);alert('La clase quedó guardada en tu teléfono, pero no se pudo enviar ('+e.message+'). Se volverá a intentar sola cuando abras la app con internet.')}}
+  await fbSubir(r,paq,(f,hecho,total)=>{const e=enviando[r.id];if(e.b0==null){e.b0=hecho;e.t0=Date.now()}
+   const v=(hecho-e.b0)/Math.max(1,(Date.now()-e.t0)/1000),falta=v>0?(total-hecho)/v:0;
+   e.f=f;e.tx='Enviando a la nube: '+Math.round(f*100)+' % · '+mb(Math.min(hecho,total))+' de '+mb(total)+' MB'+(v>0&&f<1?' · faltan ~'+(falta<90?Math.ceil(falta)+' s':Math.ceil(falta/60)+' min'):'');estadoUI()},guardar);
+  r.estado='enviada';delete r.subida;await guardar(r);
+ }catch(e){enviando[r.id].err='No se pudo enviar ahora ('+(e.message.includes('fetch')?'sin conexión':e.message)+'). La clase está guardada en tu teléfono y se volverá a intentar sola.'}
+ finally{const err=enviando[r.id].err;delete enviando[r.id];if(lock){lock.release().catch(()=>{});lock=null}
+  if(C&&C.id===r.id){C=await una(r.id);estadoUI(err)}else if(!$('vHome').classList.contains('hide'))home()}
 }
+addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&Object.keys(enviando).length&&'wakeLock' in navigator)try{lock=await navigator.wakeLock.request('screen')}catch(e){}});
 
 /* ---------- Estudiar una clase ---------- */
 let C=null,url=null,curI=-1;
 async function abrir(id){
  const r=await una(id);if(!r)return home();C=r;curI=-1;
  $('cT').textContent=r.nom;$('cSub').textContent=r.fec+' · '+fmt(r.clase.T)+' · '+r.clase.blocks.length+' bloques · '+cbOptsTxt(r.clase.set&&r.clase.set.o);
- const c=CHIP[r.estado]||CHIP.local;
- $('cState').innerHTML='<div><span class="chip '+c[0]+'">'+c[1]+'</span></div><div class="note">'+(r.estado==='recibida'?'Ya está en la laptop del estudio, lista para montarla en la sala.':r.estado==='enviada'?'Ya está en la nube. La laptop la descargará sola cuando esté prendida.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':'');
- if($('retry'))$('retry').onclick=async()=>{$('retry').disabled=true;await enviar(C);abrir(C.id)};
+ estadoUI();
  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(r.audio);$('au').src=url;
  const P=r.clase.blocks,T=r.clase.T;
  $('prof').querySelectorAll('i').forEach(x=>x.remove());
  $('prof').insertAdjacentHTML('afterbegin',P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/T*100)+'%;height:'+(b.k*9+6)+'%;background:'+colOf(b)+'"></i>').join(''));
  $('blks').innerHTML=P.map((b,i)=>{const z=zone(b.k);return '<div class="blk" data-i="'+i+'"><span class="sw" style="background:'+colOf(b)+'"></span><div class="t">'+fmt(b.s)+'<br>'+fmt(b.e-b.s)+'</div><div><b>'+esc(tyOf(b).n)+'</b> <span style="color:'+ZC[z]+'">'+ZN[z][0]+'</span><div class="t">'+b.rpm+' RPM · carga '+cargaTxt(b.k).toLowerCase()+' · '+esc(b.p)+'</div><p>'+esc(cueTxt(b))+'</p></div></div>'}).join('');
  show('vCls');pinta();
+}
+function estadoUI(err){
+ if(!C)return;const r=C,e=enviando[r.id],c=e?CHIP.subiendo:(CHIP[r.estado]||CHIP.local);
+ $('cState').innerHTML='<div><span class="chip '+c[0]+'">'+c[1]+'</span></div>'+
+  (e?'<div class="bar"><i style="width:'+Math.round(e.f*100)+'%"></i></div><div class="note">'+esc(e.tx)+'<br>Puedes estudiar la clase mientras tanto. Deja la app abierta hasta que termine.</div>':
+  '<div class="note">'+(err?esc(err):r.estado==='recibida'?'Ya está en la laptop del estudio, lista para montarla en la sala.':r.estado==='enviada'?'Ya está en la nube. La laptop la descargará sola cuando esté prendida.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':''));
+ if($('retry'))$('retry').onclick=()=>enviar(C);
 }
 function pinta(){
  if(!C)return;const P=C.clase.blocks,T=C.clase.T,t=$('au').currentTime||0,i=idxAt(P,t),b=P[i],nx=P[i+1];
