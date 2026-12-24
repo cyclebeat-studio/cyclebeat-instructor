@@ -1,0 +1,3 @@
+Librerías de terceros (licencia MIT / LGPL de los códecs) usadas por la app para bajar la calidad del audio a 128 kbps en el teléfono:
+- mpg123-decoder 1.0.3 (https://github.com/eshaz/wasm-audio-decoders) — decodifica MP3.
+- wasm-media-encoders 0.7.0 (https://github.com/arseneyr/wasm-media-encoders) — codifica MP3 (LAME).

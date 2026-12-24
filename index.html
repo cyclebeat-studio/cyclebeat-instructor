@@ -30,6 +30,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#cfcfcf}
 button{font:inherit;font-size:18px;font-weight:600;min-height:54px;border-radius:14px;border:1px solid #2c2c2c;background:#222;color:#f4f4f4;padding:0 16px;width:100%}
 button.pri{background:var(--acc);border-color:var(--acc);color:#0b0b0b;font-weight:700}
 button:disabled{opacity:.45}
+button.dng{background:none;border-color:#5a2323;color:#ff8a8a;font-size:16px;min-height:46px}
 .col{display:grid;gap:12px}
 .card{background:#141414;border:1px solid #262626;border-radius:16px;padding:14px;display:grid;gap:12px}
 .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#161616;border:1px solid #2c2c2c;border-radius:14px;padding:12px;cursor:pointer}
@@ -106,6 +107,7 @@ audio{width:100%}
  <div class="lock">La planimetría queda fija. Solo se proyecta y se da la clase con la laptop del estudio.</div>
  <div id="blks" class="col"></div>
  <button id="back">Volver a mis clases</button>
+ <button id="del" class="dng">Borrar esta clase</button>
 </div>
 
 <script src="common.js"></script>
@@ -183,6 +185,33 @@ $('gen').onclick=async()=>{
 };
 // Envía la clase a la nube (o continúa el envío) de fondo. Si no hay internet queda guardada y se reintenta luego.
 const enviando={};let lock=null;
+// Borrar una clase del teléfono (y cortar su envío si estaba subiendo)
+$('del').onclick=async()=>{
+ if(!C)return;const r=C,sub=!!enviando[r.id]||r.estado==='subiendo'||r.estado==='local';
+ if(!confirm(sub?'¿Cancelar el envío y borrar «'+r.nom+'» de este teléfono? La laptop no la recibirá.':r.estado==='recibida'?'¿Borrar «'+r.nom+'» de este teléfono? Sigue guardada en la laptop del estudio.':'¿Borrar «'+r.nom+'» de este teléfono? Ya está en la nube y la laptop la recibirá igual.'))return;
+ CANCEL.add(r.id);const e=enviando[r.id];if(e&&e.w){e.w.terminate();e.ko&&e.ko(new Error('cancelada'))}
+ localStorage.removeItem('cb_sub_'+r.id);await tx('readwrite',s=>s.delete(r.id));
+ $('au').pause();C=null;home();
+};
+/* Pista muy pesada (más de 128 kbps): el teléfono la baja a MP3 de 128 kbps antes de enviarla.
+   Sirve para MP3 y WAV; los demás formatos se envían tal cual. Si algo falla, se envía la original. */
+async function liviano(r,aviso){
+ const a=r.audio,kbps=a.size*8/Math.max(1,r.clase.T)/1000,ext=(r.ext||'').toLowerCase();
+ const tipo=ext==='mp3'||/mpeg/.test(a.type)?'mp3':ext==='wav'||/wav/.test(a.type)?'wav':null;
+ if(!tipo||kbps<=136||!window.Worker||!window.WebAssembly){r.liviano=true;await guardar(r);return}
+ aviso('Preparando el audio en 128 kbps…');
+ try{
+  const b=await new Promise((ok,ko)=>{const w=new Worker('audio-worker.js');if(enviando[r.id]){enviando[r.id].w=w;enviando[r.id].ko=ko}
+   w.onmessage=e=>{const d=e.data;if(d.prog!=null)aviso('Preparando el audio en 128 kbps: '+Math.round(d.prog*100)+' % · '+mb(a.size)+' MB → ~'+mb(r.clase.T*16000)+' MB');
+    else{w.terminate();d.ok?ok(d.ok):ko(new Error(d.err))}};
+   w.onerror=e=>{w.terminate();ko(new Error(e.message||'error'))};
+   w.postMessage({file:a,tipo,kbps:128})});
+  if(b.size<1000||b.size>a.size)throw new Error('resultado raro');
+  const nom=(r.file||'pista').replace(/\.[^.]+$/,'')+'.mp3';
+  r.audio=new File([b],nom,{type:'audio/mpeg'});r.ext='mp3';r.file=nom;r.clase.file=nom;r.clase.kbps=128;
+ }catch(e){if(CANCEL.has(r.id))throw e;console.warn('No se pudo bajar la calidad, se envía la original:',e)}
+ if(CANCEL.has(r.id))throw new Error('cancelada');r.liviano=true;await guardar(r);
+}
 /* Mantener vivo el envío si el instructor cambia de app sin cerrarla: mientras sube, la app reproduce
    un sonido de silencio (como un reproductor de música), así el teléfono no la duerme. Se ve en las
    notificaciones como «CYCLEBEAT · Enviando clase». */
@@ -201,13 +230,16 @@ async function enviar(r,quieto){
  try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}
  try{
   if(r.estado==='local'){r.estado='subiendo';await guardar(r)}
+  const kSub='cb_sub_'+r.id;if(!r.subida&&localStorage[kSub])try{r.subida=JSON.parse(localStorage[kSub])}catch(x){}
+  if(!r.subida&&!r.liviano){await liviano(r,t=>{enviando[r.id].tx=t;estadoUI();vivo(true,t)});}
   const paq=await fbPaquete(JSON.stringify(r.clase),r.audio);
   await fbSubir(r,paq,(f,hecho,total)=>{const e=enviando[r.id];if(e.b0==null){e.b0=hecho;e.t0=Date.now()}
    const v=(hecho-e.b0)/Math.max(1,(Date.now()-e.t0)/1000),falta=v>0?(total-hecho)/v:0;
-   e.f=f;e.tx='Enviando a la nube: '+Math.round(f*100)+' % · '+mb(Math.min(hecho,total))+' de '+mb(total)+' MB'+(v>0&&f<1?' · faltan ~'+(falta<90?Math.ceil(falta)+' s':Math.ceil(falta/60)+' min'):'');estadoUI();vivo(true,'Enviando '+Math.round(f*100)+' %'+(v>0&&f<1?' · faltan ~'+(falta<90?Math.ceil(falta)+' s':Math.ceil(falta/60)+' min'):''));document.title=Math.round(f*100)+' % · CYCLEBEAT'},guardar);
-  r.estado='enviada';delete r.subida;await guardar(r);
- }catch(e){enviando[r.id].err='No se pudo enviar ahora ('+(e.message.includes('fetch')?'sin conexión':e.message)+'). La clase está guardada en tu teléfono y se volverá a intentar sola.'}
+   e.f=f;e.tx='Enviando a la nube: '+Math.round(f*100)+' % · '+mb(Math.min(hecho,total))+' de '+mb(total)+' MB'+(v>0&&f<1?' · faltan ~'+(falta<90?Math.ceil(falta)+' s':Math.ceil(falta/60)+' min'):'');estadoUI();vivo(true,'Enviando '+Math.round(f*100)+' %'+(v>0&&f<1?' · faltan ~'+(falta<90?Math.ceil(falta)+' s':Math.ceil(falta/60)+' min'):''));document.title=Math.round(f*100)+' % · CYCLEBEAT'},x=>{localStorage[kSub]=JSON.stringify(x.subida)});
+  r.estado='enviada';delete r.subida;localStorage.removeItem(kSub);await guardar(r);
+ }catch(e){if(CANCEL.has(r.id))return;enviando[r.id].err='No se pudo enviar ahora ('+(e.message.includes('fetch')?'sin conexión':e.message)+'). La clase está guardada en tu teléfono y se volverá a intentar sola.'}
  finally{const err=enviando[r.id].err;delete enviando[r.id];vivo(false);document.title='CYCLEBEAT · Instructores';if(lock){lock.release().catch(()=>{});lock=null}
+  if(CANCEL.has(r.id))return;
   if(C&&C.id===r.id){C=await una(r.id);estadoUI(err)}else if(!$('vHome').classList.contains('hide'))home()}
 }
 addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&Object.keys(enviando).length&&'wakeLock' in navigator)try{lock=await navigator.wakeLock.request('screen')}catch(e){}});

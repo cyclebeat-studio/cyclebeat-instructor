@@ -12,6 +12,7 @@ const FB=(()=>{
 })();
 const PARTE=780000; // bytes por trozo (las reglas admiten hasta 800 000 por trozo)
 const HILOS=6;      // trozos que suben a la vez
+const CANCEL=new Set(); // clases borradas por el instructor: su envío se corta
 
 /* ---------- Sesión (anónima; el permiso lo da el código del instructor) ---------- */
 const Ses={get(){try{return JSON.parse(localStorage.cb_ses||'null')}catch(e){return null}},set(s){localStorage.cb_ses=JSON.stringify(s)}};
@@ -59,12 +60,13 @@ async function fbSubir(r,paq,onProg,guardar){
   r.subida={hechas:[]};await guardar(r);
  }
  const hechas=new Set(r.subida.hechas),pend=[];for(let i=0;i<n;i++)if(!hechas.has(i))pend.push(i);
- let k=0;const una=async()=>{while(k<pend.length){const i=pend[k++];
+ let k=0;const una=async()=>{while(k<pend.length){if(CANCEL.has(r.id))throw new Error('cancelada');const i=pend[k++];
   const parte=paq.bytes.subarray(i*PARTE,Math.min(paq.bytes.length,(i+1)*PARTE));
   for(let t=0;;t++){try{await fbReq('/buzon/'+r.id+'/partes/p'+String(i).padStart(4,'0'),{method:'PATCH',body:JSON.stringify(toFS({d:parte}))});break}
    catch(e){if(t>=7||e.status===403)throw e;await new Promise(z=>setTimeout(z,Math.min(10000,1500*(t+1))))}}
   hechas.add(i);r.subida.hechas=[...hechas];await guardar(r);onProg&&onProg(hechas.size/n,hechas.size*PARTE,paq.bytes.length)}};
  await Promise.all(Array.from({length:HILOS},una));
+ if(CANCEL.has(r.id))throw new Error('cancelada');
  await fbReq('/buzon/'+r.id+'?updateMask.fieldPaths=estado&updateMask.fieldPaths=subido',{method:'PATCH',body:JSON.stringify(toFS({estado:'listo',subido:new Date().toISOString()}))});
 }
 async function fbEstado(id){try{return fromFS(await fbReq('/buzon/'+id))}catch(e){if(e.status===404)return null;throw e}}
