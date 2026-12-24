@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CYCLEBEAT">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="stylesheet" href="fonts.css">
+<title>CYCLEBEAT · Instructores</title>
+<style>
+:root{color-scheme:dark;--acc:#a3ff12}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#0b0b0b;color:#f4f4f4;font:16px/1.4 Barlow,"Segoe UI",system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.top .logo{height:40px;width:auto}
+.top span{font-size:14px;color:#a3a3a3;text-align:right}
+h2{font:400 34px/1 "Bebas Neue",sans-serif;letter-spacing:.03em;margin:6px 0 10px}
+.note{font-size:14px;color:#a3a3a3}
+.hide{display:none!important}
+input,select{font:inherit;font-size:17px;color:#f4f4f4;background:#161616;border:1px solid #2c2c2c;border-radius:12px;min-height:50px;padding:0 12px;width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
+input[type=file]{padding:12px}
+label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#cfcfcf}
+button{font:inherit;font-size:18px;font-weight:600;min-height:54px;border-radius:14px;border:1px solid #2c2c2c;background:#222;color:#f4f4f4;padding:0 16px;width:100%}
+button.pri{background:var(--acc);border-color:var(--acc);color:#0b0b0b;font-weight:700}
+button:disabled{opacity:.45}
+.col{display:grid;gap:12px}
+.card{background:#141414;border:1px solid #262626;border-radius:16px;padding:14px;display:grid;gap:12px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#161616;border:1px solid #2c2c2c;border-radius:14px;padding:12px;cursor:pointer}
+.it b{display:block;font-size:18px}.it span{font-size:14px;color:#a3a3a3}
+.chip{font-size:13px;font-weight:600;border-radius:99px;padding:4px 10px;background:#262626;color:#cfcfcf;white-space:nowrap}
+.chip.ok{background:#1d3a0a;color:var(--acc)}.chip.wait{background:#3a2f05;color:#ffd400}.chip.loc{background:#262626}
+.bar{height:8px;background:#222;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#msg{min-height:20px;font-size:15px}
+details.wizbox{border:1px solid #2a2a2a;border-radius:12px;padding:10px 12px}details.wizbox>summary{cursor:pointer;font-weight:600}
+.wiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.wiz label.chk{flex-direction:row;align-items:center;grid-column:1/-1}.wiz .adv{grid-column:1/-1}.wiz .adv summary{cursor:pointer;color:#aaa}
+/* estudio de la clase */
+.prof{position:relative;height:120px;background:#111;border-radius:12px;overflow:hidden;cursor:pointer}
+.prof i{position:absolute;bottom:0;border-right:1px solid #0b0b0b;border-radius:4px 4px 0 0}
+.prof .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+.now{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.now div{background:#161616;border-radius:12px;padding:10px}.now span{font-size:12px;color:#a3a3a3;display:block;text-transform:uppercase;letter-spacing:.08em}
+.now b{font:400 30px/1 "Bebas Neue",sans-serif;letter-spacing:.02em}
+.blk{display:grid;grid-template-columns:8px 54px minmax(0,1fr);gap:10px;align-items:start;padding:10px;border-radius:12px;background:#141414;cursor:pointer}
+.blk.cur{outline:2px solid var(--acc)}
+.blk .sw{border-radius:4px;align-self:stretch}
+.blk .t{font-size:13px;color:#a3a3a3}.blk b{font-size:17px}.blk p{margin:3px 0 0;font-size:14px;color:#cfcfcf}
+audio{width:100%}
+.lock{font-size:13px;color:#a3a3a3;border-left:3px solid var(--acc);padding-left:10px}
+</style>
+</head>
+<body>
+<div class="top"><div id="logo"></div><span id="who"></span></div>
+
+<!-- 1. Entrar con el código del instructor -->
+<div id="vLogin" class="col hide">
+ <h2>Bienvenido</h2>
+ <div class="note">Escribe el código de instructor que te dieron en el estudio. Solo se pide una vez.</div>
+ <input id="code" placeholder="Código (ej.: K7P2QX9M)" autocomplete="off" autocapitalize="characters">
+ <button class="pri" id="enter">Entrar</button>
+</div>
+
+<!-- 2. Mis clases -->
+<div id="vHome" class="col hide">
+ <button class="pri" id="new">+ Crear una clase nueva</button>
+ <h2>Mis clases</h2>
+ <div id="lst" class="col"></div>
+ <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La laptop del estudio las recibe sola por internet cuando está prendida.</div>
+ <button id="logout" style="margin-top:18px">Salir (cambiar de código)</button>
+</div>
+
+<!-- 3. Nueva clase -->
+<div id="vNew" class="col hide">
+ <h2>Nueva clase</h2>
+ <div class="card">
+  <label>Pista de audio de la clase (máx. 1 hora)<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"></label>
+  <label>Nombre de la clase<input id="nom" placeholder="Ej.: Montaña 45" autocomplete="off"></label>
+  <label>Fecha de la clase<input type="date" id="fec"></label>
+  <details class="wizbox"><summary>Personalizar la clase (opcional)</summary><div class="note">Si no cambias nada, el programa decide todo a partir de la música.</div><div id="wiz"></div></details>
+  <button class="pri" id="gen">Generar clase</button>
+  <div class="bar hide" id="bar"><i id="barI"></i></div>
+  <div id="msg" role="status"></div>
+ </div>
+ <button id="cancel">Volver</button>
+</div>
+
+<!-- 4. Ver / estudiar una clase -->
+<div id="vCls" class="col hide">
+ <h2 id="cT"></h2>
+ <div class="note" id="cSub"></div>
+ <div id="cState" class="card"></div>
+ <div class="prof" id="prof"><div class="ph" id="ph"></div></div>
+ <audio id="au" controls preload="metadata"></audio>
+ <div class="now">
+  <div><span>Ahora</span><b id="nTy">—</b></div>
+  <div><span>Cambio en</span><b id="nCd">—</b></div>
+  <div><span>Cadencia · carga</span><b id="nRk">—</b></div>
+  <div><span>Siguiente</span><b id="nNx">—</b></div>
+ </div>
+ <div class="lock">La planimetría queda fija. Solo se proyecta y se da la clase con la laptop del estudio.</div>
+ <div id="blks" class="col"></div>
+ <button id="back">Volver a mis clases</button>
+</div>
+
+<script src="common.js"></script>
+<script src="analisis.js"></script>
+<script src="nube.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+$('logo').innerHTML=logo();
+const views=['vLogin','vHome','vNew','vCls'];
+const show=v=>{views.forEach(x=>$(x).classList.toggle('hide',x!==v));scrollTo(0,0)};
+const localDate=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+const msg=t=>{$('msg').textContent=t};
+const prog=f=>{$('bar').classList.toggle('hide',f==null);$('barI').style.width=((f||0)*100)+'%'};
+
+/* ---------- Clases guardadas en el teléfono (IndexedDB) ---------- */
+const DB=new Promise((ok,ko)=>{const q=indexedDB.open('cyclebeat',1);q.onupgradeneeded=()=>q.result.createObjectStore('clases',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)});
+const tx=async(m,f)=>{const d=await DB;return new Promise((ok,ko)=>{const t=d.transaction('clases',m),s=t.objectStore('clases'),r=f(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)})};
+const guardar=r=>tx('readwrite',s=>s.put(r));
+const todas=()=>tx('readonly',s=>s.getAll());
+const una=id=>tx('readonly',s=>s.get(id));
+
+/* ---------- Entrar ---------- */
+const yo=()=>{try{return JSON.parse(localStorage.cb_yo||'null')}catch(e){return null}};
+$('enter').onclick=async()=>{
+ $('enter').disabled=true;
+ try{const c=await fbCodigo($('code').value);localStorage.cb_yo=JSON.stringify(c);home()}
+ catch(e){alert(e.message.includes('fetch')?'Sin conexión a internet.':e.message)}
+ finally{$('enter').disabled=false}
+};
+$('logout').onclick=()=>{if(confirm('¿Salir? Tus clases siguen guardadas en este teléfono.')){localStorage.removeItem('cb_yo');start()}};
+
+/* ---------- Mis clases ---------- */
+const CHIP={local:['loc','Sin enviar'],subiendo:['wait','Enviando…'],enviada:['wait','En la nube · esperando la laptop'],recibida:['ok','En la laptop ✓']};
+async function home(){
+ const y=yo();$('who').textContent=y?y.nombre:'';show('vHome');
+ const l=(await todas()).filter(r=>!y||r.code===y.code).sort((a,b)=>String(b.fec).localeCompare(String(a.fec))||String(b.creado).localeCompare(String(a.creado)));
+ $('lst').innerHTML=l.length?l.map(r=>{const c=CHIP[r.estado]||CHIP.local;return '<div class="it" data-id="'+esc(r.id)+'"><div><b>'+esc(r.nom)+'</b><span>'+esc(r.fec)+' · '+fmt(r.clase.T)+' · '+r.clase.blocks.length+' bloques</span></div><span class="chip '+c[0]+'">'+c[1]+'</span></div>'}).join(''):'<div class="note">Todavía no tienes clases. Crea la primera.</div>';
+ revisar(l);
+}
+$('lst').onclick=e=>{const it=e.target.closest('[data-id]');if(it)abrir(it.dataset.id)};
+// pregunta a la nube si la laptop ya recibió las clases enviadas, y continúa las subidas cortadas
+let revisando=false;
+async function revisar(l){
+ if(revisando)return;revisando=true;
+ try{for(const r of l){
+  if(r.estado==='subiendo'){await enviar(r,true);continue}
+  if(r.estado!=='enviada')continue;
+  const d=await fbEstado(r.id);
+  if(!d||d.estado==='recibido'){r.estado='recibida';await guardar(r);if(!$('vHome').classList.contains('hide'))home()}
+ }}catch(e){}finally{revisando=false}
+}
+
+/* ---------- Nueva clase ---------- */
+$('new').onclick=()=>{$('wiz').innerHTML=cbWizHTML('w_');const d=new Date();d.setDate(d.getDate()+1);$('fec').value=localDate(d);$('nom').value='';$('file').value='';msg('');show('vNew')};
+$('cancel').onclick=home;
+$('file').onchange=()=>{const f=$('file').files[0];if(f&&!$('nom').value)$('nom').value=f.name.replace(/\.[^.]+$/,'')};
+$('gen').onclick=async()=>{
+ const f=$('file').files[0],nom=$('nom').value.trim(),y=yo();
+ if(!f){msg('Elige la pista de audio.');return}
+ if(!nom){msg('Escribe el nombre de la clase.');return}
+ $('gen').disabled=true;
+ try{
+  const O=cbWizRead('w_'),A=await cbAnalyze(f,{msg,prog});
+  const blocks=cbBuild(A,O);
+  const ext=((f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1]).toLowerCase();
+  const id=(slug(y.nombre)+'-'+slug(nom)+'-'+$('fec').value).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
+  const clase={id,ins:y.nombre,nom,fec:$('fec').value,file:f.name,src:'telefono',upd:new Date().toISOString(),T:A.T,bpm:A.bpm,en:A.en,gp:A.gp,on:cbPackOn(A.on),set:{o:O,warn:10},blocks};
+  const r={id,code:y.code,ins:y.nombre,nom,fec:clase.fec,file:f.name,ext,creado:clase.upd,estado:'local',clase,audio:f};
+  await guardar(r);prog(null);
+  await enviar(r);
+  abrir(id);
+ }catch(e){msg(e.message);prog(null)}
+ finally{$('gen').disabled=false}
+};
+// Envía la clase a la nube (o continúa el envío). Si no hay internet queda guardada y se reintenta luego.
+async function enviar(r,quieto){
+ try{
+  if(r.estado==='local'){r.estado='subiendo';await guardar(r)}
+  if(!quieto)msg('Preparando el envío…');
+  const paq=await fbPaquete(JSON.stringify(r.clase),r.audio);
+  await fbSubir(r,paq,f=>{if(!quieto){msg('Enviando a la nube: '+Math.round(f*100)+' %');prog(f)}},guardar);
+  r.estado='enviada';delete r.subida;await guardar(r);if(!quieto){msg('');prog(null)}
+ }catch(e){if(!quieto){prog(null);alert('La clase quedó guardada en tu teléfono, pero no se pudo enviar ('+e.message+'). Se volverá a intentar sola cuando abras la app con internet.')}}
+}
+
+/* ---------- Estudiar una clase ---------- */
+let C=null,url=null,curI=-1;
+async function abrir(id){
+ const r=await una(id);if(!r)return home();C=r;curI=-1;
+ $('cT').textContent=r.nom;$('cSub').textContent=r.fec+' · '+fmt(r.clase.T)+' · '+r.clase.blocks.length+' bloques · '+cbOptsTxt(r.clase.set&&r.clase.set.o);
+ const c=CHIP[r.estado]||CHIP.local;
+ $('cState').innerHTML='<div><span class="chip '+c[0]+'">'+c[1]+'</span></div><div class="note">'+(r.estado==='recibida'?'Ya está en la laptop del estudio, lista para montarla en la sala.':r.estado==='enviada'?'Ya está en la nube. La laptop la descargará sola cuando esté prendida.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':'');
+ if($('retry'))$('retry').onclick=async()=>{$('retry').disabled=true;await enviar(C);abrir(C.id)};
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(r.audio);$('au').src=url;
+ const P=r.clase.blocks,T=r.clase.T;
+ $('prof').querySelectorAll('i').forEach(x=>x.remove());
+ $('prof').insertAdjacentHTML('afterbegin',P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/T*100)+'%;height:'+(b.k*9+6)+'%;background:'+colOf(b)+'"></i>').join(''));
+ $('blks').innerHTML=P.map((b,i)=>{const z=zone(b.k);return '<div class="blk" data-i="'+i+'"><span class="sw" style="background:'+colOf(b)+'"></span><div class="t">'+fmt(b.s)+'<br>'+fmt(b.e-b.s)+'</div><div><b>'+esc(tyOf(b).n)+'</b> <span style="color:'+ZC[z]+'">'+ZN[z][0]+'</span><div class="t">'+b.rpm+' RPM · carga '+cargaTxt(b.k).toLowerCase()+' · '+esc(b.p)+'</div><p>'+esc(cueTxt(b))+'</p></div></div>'}).join('');
+ show('vCls');pinta();
+}
+function pinta(){
+ if(!C)return;const P=C.clase.blocks,T=C.clase.T,t=$('au').currentTime||0,i=idxAt(P,t),b=P[i],nx=P[i+1];
+ $('ph').style.left=(t/T*100)+'%';
+ $('nTy').textContent=tyOf(b).n;$('nTy').style.color=colOf(b);$('nCd').textContent=fmt(b.e-t);
+ $('nRk').textContent=b.rpm+' · '+cargaTxt(b.k);$('nNx').textContent=nx?tyOf(nx).n:'Fin';
+ if(i!==curI){curI=i;document.querySelectorAll('.blk').forEach((x,j)=>x.classList.toggle('cur',j===i))}
+}
+$('au').ontimeupdate=pinta;
+$('prof').onclick=e=>{if(!C)return;const r=$('prof').getBoundingClientRect();$('au').currentTime=(e.clientX-r.left)/r.width*C.clase.T;pinta()};
+$('blks').onclick=e=>{const x=e.target.closest('[data-i]');if(x&&C){$('au').currentTime=C.clase.blocks[+x.dataset.i].s+.05;pinta()}};
+$('back').onclick=()=>{$('au').pause();C=null;home()};
+
+function start(){if(yo())home();else{$('who').textContent='';show('vLogin')}}
+start();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('online',()=>{if(!$('vHome').classList.contains('hide'))home()});
+}
+</script>
+</body>
+</html>
