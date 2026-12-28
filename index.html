@@ -115,6 +115,13 @@ audio{width:100%;height:44px}
 .steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--bg4);display:grid;place-items:center;font:700 13px Barlow;color:var(--ink)}
 .resume{background:linear-gradient(135deg,#a3ff1222,#a3ff1208);border:1px solid #a3ff1260;border-radius:20px;padding:18px;display:grid;gap:12px}
 .resume .big{font-size:32px}
+#shM{position:fixed;inset:0;z-index:40;background:#000c;display:grid;place-items:end center;padding:12px}
+#shM .card{width:100%;max-width:520px;max-height:88vh;overflow:auto;gap:10px}
+#shM label.op{display:flex;flex-direction:row;text-align:left;font-size:16px;color:#f5f5f5;align-items:center;gap:12px;padding:12px;border:1px solid var(--line,#2a2a2a);border-radius:14px;font-weight:600;cursor:pointer}
+#shM .op input{width:22px;height:22px;accent-color:#a3ff12;flex:none}
+#shM .op.todos{border-color:#a3ff1270}
+#shBox{display:grid;gap:6px}
+#shBox .note b{color:#f5f5f5}
 </style>
 </head>
 <body>
@@ -138,7 +145,7 @@ audio{width:100%;height:44px}
  <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
- <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 30</div>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 31</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -189,6 +196,7 @@ audio{width:100%;height:44px}
   </div>
  </div>
  <button class="pri" data-go="sala"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg>Dar la clase en la sala</button>
+ <div id="shBox"><button id="shr"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir clase</button><div class="note" id="shTx"></div></div>
  <div class="lock">La planimetría queda fija. Solo se proyecta y se da la clase en la sala.</div>
  <h3 style="margin-top:6px">Bloques de la clase</h3>
  <div id="blks" class="col" style="gap:8px"></div>
@@ -408,7 +416,7 @@ async function abrir(id){
  $('prof').insertAdjacentHTML('afterbegin',P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/T*100)+'%;height:'+(b.k*9+6)+'%;background:'+colOf(b)+'"></i>').join(''));
  $('blks').innerHTML=P.map((b,i)=>{const z=zone(b.k);return '<div class="blk" data-i="'+i+'"><span class="sw" style="background:'+colOf(b)+'"></span><div class="t">'+fmt(b.s)+'<br>'+fmt(b.e-b.s)+'</div><div><b>'+esc(tyOf(b).n)+'</b> <span style="color:'+ZC[z]+'">'+ZN[z][0]+'</span><div class="t">'+b.rpm+' RPM · '+cargaFrase(b.k)+' · '+esc(b.p)+'</div><p>'+esc(cueTxt(b))+'</p></div></div>'}).join('');
  $('zleg').innerHTML=ZC.map((c,i)=>'<span><i style="background:'+c+'"></i>'+ZN[i][0]+' '+ZNAME[i]+'</span>').join('');
- show('vCls');pinta();
+ show('vCls');pinta();shPinta();
 }
 function estadoUI(err){
  if(!C)return;const r=C,e=enviando[r.id],c=e?CHIP.subiendo:(CHIP[r.estado]||CHIP.local);
@@ -416,6 +424,7 @@ function estadoUI(err){
   (e?'<div class="bar"><i style="width:'+Math.round(e.f*100)+'%"></i></div><div class="note">'+esc(e.tx)+'<br>Puedes estudiar la clase o cambiar a otra app mientras tanto; solo no la cierres del todo.</div>':
   '<div class="note">'+(err?esc(err):r.estado==='recibida'?'Ya está en la sala, lista para montarla.':r.estado==='enviada'?'Ya está en la nube. La sala la descargará sola cuando el programa esté abierto.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':''));
  if($('retry'))$('retry').onclick=()=>{vivo(true);enviar(C)};
+ shPinta();
 }
 function pinta(){
  if(!C)return;const P=C.clase.blocks,T=C.clase.T,t=$('au').currentTime||0,i=idxAt(P,t),b=P[i],nx=P[i+1];
@@ -428,6 +437,36 @@ $('au').ontimeupdate=pinta;
 $('prof').onclick=e=>{if(!C)return;const r=$('prof').getBoundingClientRect();$('au').currentTime=(e.clientX-r.left)/r.width*C.clase.T;pinta()};
 $('blks').onclick=e=>{const x=e.target.closest('[data-i]');if(x&&C){$('au').currentTime=C.clase.blocks[+x.dataset.i].s+.05;pinta()}};
 $('back').onclick=()=>{$('au').pause();C=null;home()};
+
+/* ---------- Compartir la clase con otros instructores del estudio ----------
+   La clase no se copia: sigue en la laptop de la sala. Solo los instructores que elijas la verán en el control
+   de la sala y podrán darla; no la pueden borrar ni cambiar. La lista de compañeros la deja la laptop en la nube. */
+const enNube=r=>r&&(r.estado==='enviada'||r.estado==='recibida');
+function shPinta(){const r=C;if(!r)return;const ok=enNube(r);$('shr').disabled=!ok;
+ const p=r.comp||'',n=r.compN||[];
+ $('shTx').innerHTML=!ok?'Podrás compartirla cuando termine de enviarse.':p==='todos'?'Compartida con <b>todos los instructores</b> del estudio.':n.length?'Compartida con <b>'+n.map(esc).join(', ')+'</b>.':'Solo tú la ves en la sala.'}
+$('shr').onclick=async()=>{
+ const r=C,y=yo();if(!r||!y)return;const b=$('shr');b.disabled=true;
+ let eq;try{eq=fromFS(await fbReq('/equipo/'+y.code))}catch(e){b.disabled=false;alert(e.status===404?'La lista de instructores todavía no está lista. Abre CYCLEBEAT en la laptop con internet y vuelve a intentarlo en unos minutos.':e.message.includes('fetch')?'Sin conexión a internet.':e.message);return}
+ b.disabled=false;let L=[];try{L=JSON.parse(eq.lista||'[]').filter(x=>x.pid!==eq.yo)}catch(e){}
+ if(!L.length){alert('Todavía no hay otros instructores en el estudio. Se crean en el panel de la laptop.');return}
+ const sel=new Set(r.comp&&r.comp!=='todos'?r.comp.split(','):[]),todos=r.comp==='todos';
+ const M=document.createElement('div');M.id='shM';
+ M.innerHTML='<div class="card"><h3>Compartir «'+esc(r.nom)+'»</h3><div class="note">La clase sigue solo en la laptop de la sala. Los instructores que elijas la verán en el control de la sala y podrán darla, pero no borrarla ni cambiarla. Los demás no la ven.</div>'+
+  '<label class="op todos"><input type="checkbox" data-t'+(todos?' checked':'')+'>Todos los instructores del estudio</label>'+
+  L.map(x=>'<label class="op"><input type="checkbox" data-p="'+esc(x.pid)+'" data-n="'+esc(x.nombre)+'"'+(todos||sel.has(x.pid)?' checked':'')+(todos?' disabled':'')+'><span>'+esc(x.nombre)+'</span></label>').join('')+
+  '<div class="msg" style="min-height:0"></div><div style="display:flex;gap:8px"><button class="ghost" data-x style="flex:1">Cancelar</button><button class="pri" data-ok style="flex:1">Guardar</button></div></div>';
+ document.body.appendChild(M);
+ const ps=()=>[...M.querySelectorAll('[data-p]')];
+ M.querySelector('[data-t]').onchange=e=>ps().forEach(x=>{x.disabled=e.target.checked;if(e.target.checked)x.checked=true});
+ M.onclick=async e=>{if(e.target===M||e.target.closest('[data-x]')){M.remove();return}
+  const ok=e.target.closest('[data-ok]');if(!ok)return;ok.disabled=true;ok.textContent='Guardando…';
+  const t=M.querySelector('[data-t]').checked,el=ps().filter(x=>x.checked),para=t?'todos':el.map(x=>x.dataset.p).join(',');
+  try{const s=await fbToken();await fbReq('/compartir/'+r.id,{method:'PATCH',body:JSON.stringify(toFS({code:y.code,uid:s.uid,para,upd:new Date().toISOString()}))});
+   r.comp=para;r.compN=t?[]:el.map(x=>x.dataset.n);await guardar(r);M.remove();shPinta();
+   alert(para?'Listo. En unos minutos la verán en el control de la sala (la laptop tiene que estar abierta con internet).':'Listo. Ya no se comparte con nadie.')}
+  catch(err){ok.disabled=false;ok.textContent='Guardar';M.querySelector('.msg').textContent=err.message.includes('fetch')?'Sin conexión a internet.':'No se pudo guardar: '+err.message}};
+};
 
 
 function start(){if(yo())home();else{$('who').textContent='';show('vLogin')}}
