@@ -5,16 +5,34 @@ const cbMed=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0
 const cbTick=()=>new Promise(r=>setTimeout(r,0));
 
 /* ---------- Respuestas del asistente (por defecto: el programa decide todo) ---------- */
-const CB_DEF={tipo:'auto',lv:0,zmax:5,rmin:60,rmax:110,wu:5,cd:4,mn:45,canc:true,spr:1,escl:false,
+// wu: minutos de calentamiento · fin: minutos del final de clase libre (0 = sin final libre). Al crear una clase las dos son obligatorias.
+const CB_DEF={tipo:'auto',lv:0,zmax:5,rmin:60,rmax:110,wu:5,cd:4,fin:0,finTipo:'libre',mn:45,canc:true,spr:1,escl:false,
  // reglas avanzadas
  escRpm:80,carRpm:95,altaE:.66,sprE:.74,cambioBpm:3.5,maxB:180};
 const CB_TIPOS={auto:'Que decida el programa',resistencia:'Resistencia (más escaladas)',ritmo:'Ritmo (más llanos y carrera)',hiit:'Intervalos / HIIT (sprints y recuperaciones)',mixta:'Mixta'};
 function cbOpts(o){
  const r=Object.assign({},CB_DEF);
  for(const k in CB_DEF)if(o&&o[k]!=null&&o[k]!=='')r[k]=typeof CB_DEF[k]==='number'?+o[k]:typeof CB_DEF[k]==='boolean'?(o[k]===true||o[k]==='true'||o[k]===1):o[k];
- r.rmin=clamp(r.rmin,40,100);r.rmax=clamp(Math.max(r.rmax,r.rmin+20),60,130);
+ r.wu=clamp(r.wu,0,15);r.fin=clamp(Math.round(r.fin)||0,0,5);r.rmin=clamp(r.rmin,40,100);r.rmax=clamp(Math.max(r.rmax,r.rmin+20),60,130);
  return r;
 }
+// Preguntas obligatorias: calentamiento y final de clase. Van siempre a la vista, fuera de «Personalizar».
+// o = respuestas ya dadas (al volver a generar); sin o, quedan sin elegir y hay que contestarlas.
+const CB_FIN_TIPOS={libre:'Vuelta a la calma libre'};
+function cbReqHTML(p,o){
+ const min=(m)=>m+(m>1?' minutos':' minuto'),sel=(id,ms,v)=>'<select id="'+p+id+'" required><option value="">Elige…</option>'+ms.map(m=>'<option value="'+m+'"'+(v===m?' selected':'')+'>'+min(m)+'</option>').join('')+'</select>';
+ const oo=o?cbOpts(o):null;
+ return '<div class="wiz req">'+
+ '<label>Tiempo de calentamiento'+sel('wu',[1,2,3,4,5,6,7,8,9,10],oo?oo.wu:null)+'</label>'+
+ '<label>Tipo de final de clase<select id="'+p+'finTipo">'+Object.entries(CB_FIN_TIPOS).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select></label>'+
+ '<label>Tiempo de final de clase'+sel('fin',[1,2,3,4,5],oo&&oo.fin?oo.fin:null)+'</label>'+
+ '</div>';
+}
+// Devuelve el texto del aviso si falta contestar alguna pregunta obligatoria; '' si está todo.
+function cbReqFalta(p){const g=id=>document.getElementById(p+id);
+ if(!g('wu')||!g('wu').value)return 'Elige el tiempo de calentamiento.';
+ if(!g('fin')||!g('fin').value)return 'Elige el tiempo de final de clase.';
+ return ''}
 // Formulario del asistente; p = prefijo de los id para poder usarlo dos veces en la misma página.
 function cbWizHTML(p,o){
  o=cbOpts(o);const sel=(id,opts,v)=>'<select id="'+p+id+'">'+opts.map(([k,t])=>'<option value="'+k+'"'+(String(k)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>';
@@ -25,8 +43,6 @@ function cbWizHTML(p,o){
  '<label>Intensidad máxima'+sel('zmax',[[3,'Hasta Z3 (moderada)'],[4,'Hasta Z4 (fuerte)'],[5,'Hasta Z5 (máxima)']],o.zmax)+'</label>'+
  '<label>Cadencia mínima (RPM)'+num('rmin',o.rmin,40,100)+'</label>'+
  '<label>Cadencia máxima (RPM)'+num('rmax',o.rmax,60,130)+'</label>'+
- '<label>Calentamiento (min)'+num('wu',o.wu,0,15)+'</label>'+
- '<label>Vuelta a la calma (min)'+num('cd',o.cd,0,15)+'</label>'+
  '<label>Bloques'+sel('mn',[[30,'Cortos (desde 30 s)'],[45,'Normales (desde 45 s)'],[75,'Largos (desde 75 s)']],o.mn)+'</label>'+
  '<label>Sprints'+sel('spr',[[0,'Ninguno'],[1,'Pocos'],[2,'Muchos']],o.spr)+'</label>'+
  '<label class="chk"><input type="checkbox" id="'+p+'canc"'+(o.canc?' checked':'')+'> Cambiar de bloque en cada cambio de canción</label>'+
@@ -47,7 +63,7 @@ function cbWizRead(p){
  return cbOpts(o);
 }
 // Resumen en palabras de las respuestas (para mostrar en la clase creada)
-function cbOptsTxt(o){o=cbOpts(o);return [CB_TIPOS[o.tipo],['Principiante','Intermedio','Avanzado'][o.lv+1],'hasta Z'+o.zmax,o.rmin+'–'+o.rmax+' RPM','sprints: '+['ninguno','pocos','muchos'][o.spr]].join(' · ')}
+function cbOptsTxt(o){o=cbOpts(o);return [CB_TIPOS[o.tipo],['Principiante','Intermedio','Avanzado'][o.lv+1],'hasta Z'+o.zmax,o.rmin+'–'+o.rmax+' RPM','sprints: '+['ninguno','pocos','muchos'][o.spr],'calentamiento '+o.wu+' min'].concat(o.fin?['final libre '+o.fin+' min']:[]).join(' · ')}
 
 /* ---------- Análisis de audio ---------- */
 // file: Blob/File. ui: {msg(t), prog(f|null)}
@@ -75,10 +91,13 @@ async function cbAnalyze(file,ui){
  const W=25,on2=new Float32Array(n);let rs=0;
  for(let t=0;t<n;t++){rs+=on[t];if(t>=2*W)rs-=on[t-2*W];const m=rs/Math.min(t+1,2*W);on2[t]=Math.max(0,on[(t-W+n)%n]-m)}
  const onv=new Float32Array(n);for(let t=0;t<n-W;t++)onv[t]=on2[t+W];
+ // para medir el tempo, la envolvente se suaviza un poco: así un beat que no cae justo en la rejilla de 10 ms
+ // (por ejemplo 138 BPM = 43,5 cuadros) no parece más débil que el de dos beats y no se lee a mitad de tempo
+ const ons=new Float32Array(n);for(let t=1;t<n-1;t++)ons[t]=.25*onv[t-1]+.5*onv[t]+.25*onv[t+1];
  const ns=Math.ceil(T/SLOT),bpm=[],conf=[],en=[],qm=[],L0=30,L1=100,LM=200,r=new Float64Array(LM+2);
  for(let s=0;s<ns;s++){
   const a0=Math.max(0,Math.round((s*SLOT-3)*100)),a1=Math.min(n,a0+1200);
-  r.fill(0);for(let L=0;L<=LM+1;L++){let z=0;for(let t=a0;t+L<a1;t++)z+=onv[t]*onv[t+L];r[L]=z}
+  r.fill(0);for(let L=0;L<=LM+1;L++){let z=0;for(let t=a0;t+L<a1;t++)z+=ons[t]*ons[t+L];r[L]=z}
   let best=-1,bl=L0;const sc=L=>{const b=6000/L,w=Math.exp(-.5*(Math.log2(b/122)/.85)**2);return (r[L]+.5*(2*L<=LM?r[2*L]:0))*w};
   for(let L=L0;L<=L1;L++){const v=sc(L);if(v>best){best=v;bl=L}}
   const y0=sc(Math.max(L0,bl-1)),y1=sc(bl),y2=sc(Math.min(L1,bl+1)),dn=y0-2*y1+y2;
@@ -108,7 +127,7 @@ function cbPhase(A,s,e,b){
 
 /* ---------- Generar la planimetría con las reglas elegidas ---------- */
 function cbSegment(A,o){
- const SLOT=CB_SLOT,{T,bpm,en}=A,gp=A.gp||[],ns=bpm.length,cuts=new Set([0]),wu=Math.min(o.wu*60,T*.15),cd=Math.min(o.cd*60,T*.12);let s0=0;
+ const SLOT=CB_SLOT,{T,bpm,en}=A,gp=A.gp||[],ns=bpm.length,cuts=new Set([0]),wu=Math.min(o.wu*60,T*.3),cd=Math.min(o.cd*60,T*.12);let s0=0;
  const tb=o.cambioBpm/100,diff=(i,mb,me)=>Math.abs(bpm[i]-mb)/mb>tb||Math.abs(en[i]-me)>.24;
  for(let i=1;i<ns;i++){
   const sl=bpm.slice(s0,i),mb=cbMed(sl),me=en.slice(s0,i).reduce((x,y)=>x+y,0)/sl.length,d=(i-s0)*SLOT;
@@ -152,8 +171,19 @@ function cbBlock(A,s,e,o,prev,wu,cd){
  return b;
 }
 function cbBuild(A,opts){
- const o=cbOpts(opts),{segs,wu,cd}=cbSegment(A,o);let prev='';
+ const o=cbOpts(opts);if(o.fin)o.cd=0;   // con final libre, ese tiempo hace de vuelta a la calma
+ const {segs,wu,cd}=cbSegment(A,o);let prev='';
  let P=segs.map(x=>{const b=cbBlock(A,x.s,x.e,o,prev,wu,cd);prev=b.t;return b});
  if(o.escl)for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(a.t.startsWith('esc')&&b.t.startsWith('esc')&&b.e-a.s<=Math.max(o.maxB,300)){a.e=b.e;a.k=Math.max(a.k,b.k);if(b.t==='escp'){a.t='escp';a.p=TY.escp.p}P.splice(i+1,1);i--}}
+ // Final de clase libre: los últimos minutos son un solo bloque, sin cambios de bloque ni de posición
+ if(o.fin){
+  const T=A.T,Tf=Math.max(T*.5,Math.round(T-o.fin*60));
+  P=P.filter(b=>b.s<Tf-20);if(P.length)P[P.length-1].e=Tf;
+  // un bloque que quedó muy corto antes del final se une al anterior
+  if(P.length>1&&P[P.length-1].e-P[P.length-1].s<o.mn*.66){const q=P.pop();P[P.length-1].e=q.e}
+  const f=cbBlock(A,Tf,T,o,P.length?P[P.length-1].t:'',0,0);
+  f.t='fin';f.p=TY.fin.p;f.k=TY.fin.k;f.rpm=Math.min(f.rpm,Math.max(o.rmin,70));
+  P.push(f);
+ }
  return P;
 }

@@ -41,6 +41,7 @@ button.dng{background:none;border-color:#5a2323;color:#ff8a8a;font-size:16px;min
 .chip.ok{background:#1d3a0a;color:var(--acc)}.chip.wait{background:#3a2f05;color:#ffd400}.chip.loc{background:#262626}
 .bar{height:8px;background:#222;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
 #msg{min-height:20px;font-size:15px}
+.reqbox{border:1px solid #3a3a3a;border-radius:12px;padding:10px 12px;background:#141414}.reqbox .wiz{margin:8px 0 4px}
 details.wizbox{border:1px solid #2a2a2a;border-radius:12px;padding:10px 12px}details.wizbox>summary{cursor:pointer;font-weight:600}
 .wiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.wiz label.chk{flex-direction:row;align-items:center;grid-column:1/-1}.wiz .adv{grid-column:1/-1}.wiz .adv summary{cursor:pointer;color:#aaa}
 /* estudio de la clase */
@@ -88,6 +89,7 @@ audio{width:100%}
   <label>Nombre de la clase<span class="sufx"><input id="nom" placeholder="Ej.: Montaña 45" autocomplete="off"><em>-CYCLEBEAT</em></span></label>
   <div class="note" id="nomV"></div>
   <label>Fecha de la clase<input type="date" id="fec"></label>
+  <div class="reqbox"><b>Calentamiento y final de clase</b><div id="req"></div><div class="note">Los dos van en zona blanca (sin carga). En el final libre no hay cambios de bloque ni de posición, y las pantallas muestran el mensaje para reservar la próxima clase.</div></div>
   <details class="wizbox"><summary>Personalizar la clase (opcional)</summary><div class="note">Si no cambias nada, el programa decide todo a partir de la música.</div><div id="wiz"></div></details>
   <button class="pri" id="gen">Generar clase</button>
   <div class="bar hide" id="bar"><i id="barI"></i></div>
@@ -169,13 +171,14 @@ async function revisar(l){
 /* ---------- Nueva clase ---------- */
 const nomPrev=()=>{const n=nomBase($('nom').value);$('nomV').textContent=n?'Se guardará como: '+nomFmt(n):''};
 $('nom').oninput=nomPrev;
-$('new').onclick=()=>{$('wiz').innerHTML=cbWizHTML('w_');$('insV').textContent=insFmt((yo()||{}).nombre);const d=new Date();d.setDate(d.getDate()+1);$('fec').value=localDate(d);$('nom').value='';$('file').value='';nomPrev();msg('');show('vNew')};
+$('new').onclick=()=>{$('wiz').innerHTML=cbWizHTML('w_');$('req').innerHTML=cbReqHTML('w_');$('insV').textContent=insFmt((yo()||{}).nombre);const d=new Date();d.setDate(d.getDate()+1);$('fec').value=localDate(d);$('nom').value='';$('file').value='';nomPrev();msg('');show('vNew')};
 $('cancel').onclick=home;
 $('file').onchange=()=>{const f=$('file').files[0];if(f&&!$('nom').value)$('nom').value=f.name.replace(/\.[^.]+$/,'');nomPrev()};
 $('gen').onclick=async()=>{
  const f=$('file').files[0],nom=nomBase($('nom').value),y=yo();
  if(!f){msg('Elige la pista de audio.');return}
  if(!nom){msg('Escribe el nombre de la clase.');return}
+ {const fa=cbReqFalta('w_');if(fa){msg(fa);document.getElementById(fa.includes('calentamiento')?'w_wu':'w_fin').focus();return}}
  $('gen').disabled=true;vivo(true); // en el mismo toque, para que el teléfono lo permita
  try{
   const O=cbWizRead('w_'),A=await cbAnalyze(f,{msg,prog});
@@ -260,7 +263,7 @@ async function abrir(id){
  const P=r.clase.blocks,T=r.clase.T;
  $('prof').querySelectorAll('i').forEach(x=>x.remove());
  $('prof').insertAdjacentHTML('afterbegin',P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/T*100)+'%;height:'+(b.k*9+6)+'%;background:'+colOf(b)+'"></i>').join(''));
- $('blks').innerHTML=P.map((b,i)=>{const z=zone(b.k);return '<div class="blk" data-i="'+i+'"><span class="sw" style="background:'+colOf(b)+'"></span><div class="t">'+fmt(b.s)+'<br>'+fmt(b.e-b.s)+'</div><div><b>'+esc(tyOf(b).n)+'</b> <span style="color:'+ZC[z]+'">'+ZN[z][0]+'</span><div class="t">'+b.rpm+' RPM · carga '+cargaTxt(b.k).toLowerCase()+' · '+esc(b.p)+'</div><p>'+esc(cueTxt(b))+'</p></div></div>'}).join('');
+ $('blks').innerHTML=P.map((b,i)=>{const z=zone(b.k);return '<div class="blk" data-i="'+i+'"><span class="sw" style="background:'+colOf(b)+'"></span><div class="t">'+fmt(b.s)+'<br>'+fmt(b.e-b.s)+'</div><div><b>'+esc(tyOf(b).n)+'</b> <span style="color:'+ZC[z]+'">'+ZN[z][0]+'</span><div class="t">'+b.rpm+' RPM · '+cargaFrase(b.k)+' · '+esc(b.p)+'</div><p>'+esc(cueTxt(b))+'</p></div></div>'}).join('');
  show('vCls');pinta();
 }
 function estadoUI(err){

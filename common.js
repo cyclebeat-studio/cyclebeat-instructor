@@ -1,6 +1,6 @@
 // Código compartido por el panel, la pantalla de alumnos y la vista del instructor.
 const TY={
- cal:{g:'Calentamiento',n:'Calentamiento',c:'#a99bff',p:'Sentado',k:4,cue:'Sube pulsaciones poco a poco, movilidad de hombros y respiración amplia.'},
+ cal:{g:'Calentamiento',n:'Calentamiento',c:'#a99bff',p:'Sentado',k:2,cue:'Sube pulsaciones poco a poco, movilidad de hombros y respiración amplia.'},
  rec:{g:'Recuperación',n:'Recuperación',c:'#6fb7ff',p:'Sentado',k:3,cue:'Baja carga, suelta piernas, toma agua y recupera la respiración.'},
  lla:{g:'Llano',n:'Llano sentado',c:'#ffd166',p:'Sentado',k:5,cue:'Carga media, pedalada redonda y constante. Torso quieto.'},
  sal:{g:'Ritmo',n:'Saltos',c:'#ffb3f0',p:'Alterna sentado / de pie',k:5,cue:'Cambia sentado / de pie cada 8 tiempos, sin perder la cadencia.'},
@@ -8,21 +8,26 @@ const TY={
  esc:{g:'Escalada',n:'Escalada sentado',c:'#ff6b57',p:'Sentado',k:7,cue:'Sube carga cada 30 s, empuja con talón, hombros relajados.'},
  escp:{g:'Escalada',n:'Escalada de pie',c:'#ff3b30',p:'De pie (pos. 3)',k:8,cue:'Carga alta, manos al frente, peso sobre los pedales.'},
  spr:{g:'Sprint',n:'Sprint',c:'#ff2f92',p:'Sentado o de pie',k:6,cue:'Ataques de 15 a 20 s a máxima velocidad con carga real, recupera entre ataques.'},
- vca:{g:'Vuelta a la calma',n:'Vuelta a la calma',c:'#8d7bff',p:'Sentado',k:2,cue:'Baja carga y pulsaciones. Al terminar, estiramientos.'}
+ vca:{g:'Vuelta a la calma',n:'Vuelta a la calma',c:'#8d7bff',p:'Sentado',k:2,cue:'Baja carga y pulsaciones. Al terminar, estiramientos.'},
+ fin:{g:'Vuelta a la calma libre',n:'Vuelta a la calma libre',c:'#f2f2f2',p:'Libre (sentado o de pie)',k:1,cue:'Final libre: sin cambios de bloque ni de posición. Pedaleo suave a tu ritmo, respira, hidrátate y estira.'}
 };
+// Mensaje por defecto del final de clase (se cambia en el panel: Pantallas y sonido)
+const CTA_DEF='¡Gracias por pedalear con nosotros!\nReserva ya tu próxima clase';
 const POS=['Sentado','De pie (pos. 2)','De pie (pos. 3)','Alterna sentado / de pie','Sentado o de pie'];
 const ZN=[['Z1','50–60 %'],['Z2','60–70 %'],['Z3','70–80 %'],['Z4','80–90 %'],['Z5','90–100 %']];
-// Escala de intensidad (misma que Bestcycling): Z1 azul, Z2 verde, Z3 amarillo, Z4 naranja, Z5 rojo
-const ZC=['#2f9bff','#22c55e','#ffd400','#ff8a00','#ff2d2d'];
-const ZNAME=['Recuperación','Aeróbica suave','Resistencia media','Media-alta','Máximo esfuerzo'];
+// Zonas y cargas de CYCLEBEAT: Z1 blanca (sin carga y vuelta a la calma), Z2 azul (ligera),
+// Z3 amarilla (moderada), Z4 naranja (intensa), Z5 roja (muy intensa)
+const ZC=['#f2f2f2','#2f9bff','#ffd400','#ff8a00','#ff2d2d'];
+const ZNAME=['Sin carga','Carga ligera','Carga moderada','Carga intensa','Carga muy intensa'];
 const BRAND={bg:'#0b0b0b',lime:'#a3ff12',ink:'#f4f4f4'};
-const zone=k=>k<=3?0:k<=4?1:k<=6?2:k<=7?3:4;
+const zone=k=>k<=2?0:k<=4?1:k<=6?2:k<=7?3:4;
 const colOf=b=>ZC[zone(b.k)];
-// Carga en palabras (la escala interna 1–10 sigue definiendo zona y color).
-const CARGA=['Ligera','Intermedia','Moderada','Fuerte'];
-const CARGA_K=[3,5,7,9]; // valor interno al elegir cada palabra en el editor
-const cargaI=k=>k<=3?0:k<=5?1:k<=7?2:3;
+// Carga en palabras: una por zona (la escala interna 1–10 define zona y color).
+const CARGA=['Sin carga','Ligera','Moderada','Intensa','Muy intensa'];
+const cargaI=k=>zone(k);
 const cargaTxt=k=>CARGA[cargaI(k)];
+// «carga ligera», «carga intensa»… y en la zona blanca simplemente «sin carga»
+const cargaFrase=k=>zone(k)===0?'sin carga':'carga '+cargaTxt(k).toLowerCase();
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,6 +37,7 @@ const nameFor=(b,pos)=>pos?tyOf(b).n:tyOf(b).g;
 const relTxt=b=>{const q=b.rpm/b.bpm;return Math.abs(q-1)<.06?'Al tiempo':Math.abs(q-.5)<.04?'Medio tiempo':Math.abs(q-2)<.1?'Doble tiempo':'Libre'};
 const pedalEvery=b=>{const q=b.rpm/b.bpm;return Math.abs(q-.5)<.04?2:Math.abs(q-1)<.06?1:Math.abs(q-2)<.1?.5:0};
 function cueTxt(b){
+ if(b.t==='fin')return b.cue||TY.fin.cue;
  const r=relTxt(b),d=b.e-b.s;
  let c=r==='Al tiempo'?'Una pedalada por cada beat. ':r==='Medio tiempo'?'Una pedalada cada 2 beats. ':r==='Doble tiempo'?'Dos pedaladas por beat. ':'Cadencia libre, sin ir al beat. ';
  c+=b.cue||tyOf(b).cue;
@@ -192,3 +198,30 @@ const insBase=n=>String(n||'').trim().replace(/^instructor\s*:\s*/i,'').trim();
 const insFmt=n=>{n=insBase(n);return n?'INSTRUCTOR: '+n:''};
 const nomBase=n=>String(n||'').trim().replace(/\s*-\s*cyclebeat\s*$/i,'').trim();
 const nomFmt=n=>{n=nomBase(n);return n?n+' -CYCLEBEAT':''};
+
+/*BEATS*/
+// Beat a beat: marca cada golpe real de la pista, no un tempo medio por bloque.
+// Programación dinámica sobre la envolvente de ataques (Ellis, 2007, «Beat tracking by dynamic programming»):
+// cada beat cae en un ataque fuerte y la separación entre beats sigue el tempo local de la música.
+// on: envolvente de ataques (100 valores por segundo); bpm: tempo cada `slot` segundos. Devuelve segundos.
+function cbBeats(on,bpm,slot){
+ const n=on.length;if(n<200||!bpm||!bpm.length)return [];
+ let m=0,s2=0;for(let i=0;i<n;i++)m+=on[i];m/=n;for(let i=0;i<n;i++){const d=on[i]-m;s2+=d*d}
+ const sd=Math.sqrt(s2/n)||1,O=new Float32Array(n);for(let i=0;i<n;i++)O[i]=on[i]/sd;
+ const C=new Float32Array(n),B=new Int32Array(n).fill(-1),A=300; // rigidez: mantiene el pulso firme en los cortes sin bombo
+ let ps=-1,p=0,pen=null,g0=0,g1=0;
+ for(let t=0;t<n;t++){
+  const sl=Math.min(bpm.length-1,Math.floor(t/100/slot));
+  if(sl!==ps){ps=sl;p=6000/(bpm[sl]||120);g0=Math.max(1,Math.round(p/2));g1=Math.round(2*p);pen=new Float32Array(g1+1);for(let g=g0;g<=g1;g++){const l=Math.log(g/p);pen[g]=A*l*l}}
+  let best=-Infinity,bi=-1;
+  for(let g=g0;g<=g1&&g<=t;g++){const v=C[t-g]-pen[g];if(v>best){best=v;bi=t-g}}
+  if(bi>=0&&best>0){C[t]=O[t]+best;B[t]=bi}else C[t]=O[t];
+ }
+ let t=n-1,mx=-Infinity;for(let u=Math.max(0,n-Math.round(2*p));u<n;u++)if(C[u]>mx){mx=C[u];t=u}
+ const bt=[];while(t>=0){let d=0;if(t>0&&t<n-1){const a=O[t-1],b=O[t],c=O[t+1],q=a-2*b+c;if(q<0)d=Math.max(-.5,Math.min(.5,.5*(a-c)/q))}bt.push((t+d)/100+.005);t=B[t]}
+ return bt.reverse();
+}
+// Se guardan como milisegundos entre beats (2 bytes cada uno), en base64.
+function cbPackBeats(bt){const u=new Uint8Array(bt.length*2);let p=0;for(let i=0;i<bt.length;i++){const ms=Math.round(bt[i]*1000),d=Math.max(0,Math.min(65535,ms-p));p+=d;u[2*i]=d>>8;u[2*i+1]=d&255}let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function cbUnpackBeats(b){if(!b)return null;const s=atob(b),r=new Float64Array(s.length>>1);let p=0;for(let i=0;i<r.length;i++){p+=s.charCodeAt(2*i)*256+s.charCodeAt(2*i+1);r[i]=p/1000}return r}
+/*FIN BEATS*/
