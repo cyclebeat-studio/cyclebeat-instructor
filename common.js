@@ -71,7 +71,8 @@ const srvNow=()=>Date.now()+Live.off;
 function livePos(){const s=Live.st;if(!s.playing)return s.pos;return s.pos+(srvNow()-s.ts)/1000*(s.rate||1)}
 // Segundos que faltan para que empiece la clase (cuenta atrás), o 0.
 const startLeft=()=>Live.st.started&&Live.st.startAt?Math.max(0,(Live.st.startAt-srvNow())/1000):0;
-const cmd=(c,x)=>fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({cmd:c},x||{}))}).then(r=>r.json()).catch(()=>({error:'Sin conexión'}));
+const cbCode=()=>{try{return localStorage.getItem('cb_code')||''}catch(e){return ''}};
+const cmd=(c,x)=>fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json','X-CB-Code':cbCode()},body:JSON.stringify(Object.assign({cmd:c},x||{}))}).then(r=>r.json()).catch(()=>({error:'Sin conexión'}));
 function liveConnect(role,kind){
  const es=new EventSource('/events'+(role?'?role='+role+'&kind='+(kind||''):''));
  es.onmessage=e=>{
@@ -160,3 +161,34 @@ function playerOn(m){
   case'seek':seek(m.pos);break;
  }
 }
+// Resumen de cierre de la clase (pantalla final del instructor).
+// Carga de entrenamiento al estilo TSS: horas × IF² × 100, con un IF medio por zona.
+// Esfuerzo percibido (RPE 1–10) ≈ escala interna de carga del bloque.
+const ZIF=[.55,.68,.8,.92,1.05];
+const DEPIE={car:1,escp:1,sal:.5,spr:.5};
+function claseStats(P,tEnd){
+ const z=[0,0,0,0,0];let T=0,pts=0,rpe=0,rpeMax=0,rpm=0,pie=0,esc=0,spr=0,n=0,prev='';
+ for(const b of P){const d=Math.max(0,Math.min(b.e,tEnd)-b.s);if(d<=0)continue;n++;
+  const zi=zone(b.k);z[zi]+=d;T+=d;pts+=d/3600*ZIF[zi]*ZIF[zi]*100;
+  const r=clamp(b.k,1,10);rpe+=r*d;rpeMax=Math.max(rpeMax,r);rpm+=b.rpm*d;pie+=(DEPIE[b.t]||0)*d;
+  const g=b.t==='esc'||b.t==='escp'?'esc':b.t;if(g!==prev){if(g==='esc')esc++;if(g==='spr')spr++}prev=g}
+ pts=Math.round(pts);
+ const IF=T?Math.sqrt(pts/(T/3600)/100):0,nivel=IF<.7?'Suave':IF<.8?'Moderada':IF<.9?'Exigente':'Muy exigente';
+ return{T,z,pts,nivel,rpe:T?rpe/T:0,rpeMax,rpm:T?Math.round(rpm/T):0,pie,esc,spr,n,alta:z[3]+z[4]};
+}
+function cierreTxt(s){ // puntos clave para que el instructor cierre con sus palabras
+ const m=x=>Math.round(x/60),L=[];
+ L.push(m(s.T)+' minutos pedaleados'+(s.alta>=60?', '+m(s.alta)+' en zona 4–5':''));
+ L.push('Carga de '+s.pts+' puntos: sesión '+s.nivel.toLowerCase());
+ L.push('Esfuerzo medio '+s.rpe.toFixed(1).replace('.',',')+'/10'+(s.rpeMax>=9?', picos de '+s.rpeMax+'/10':''));
+ const ex=[];if(s.esc)ex.push(s.esc+(s.esc>1?' escaladas':' escalada'));if(s.spr)ex.push(s.spr+(s.spr>1?' sprints':' sprint'));if(s.pie>=60)ex.push(m(s.pie)+' min de pie');
+ if(ex.length)L.push(ex.join(' · '));
+ L.push((s.nivel==='Exigente'||s.nivel==='Muy exigente'?'Recordar: hidratarse, estirar y descansar':'Recordar: hidratarse y estirar')+', y limpiar su bici con los insumos de la sala');
+ return L;
+}
+// Formato fijo de los nombres al crear una clase:
+// instructor → "INSTRUCTOR: Nombre"  ·  clase → "Nombre de la clase -CYCLEBEAT"
+const insBase=n=>String(n||'').trim().replace(/^instructor\s*:\s*/i,'').trim();
+const insFmt=n=>{n=insBase(n);return n?'INSTRUCTOR: '+n:''};
+const nomBase=n=>String(n||'').trim().replace(/\s*-\s*cyclebeat\s*$/i,'').trim();
+const nomFmt=n=>{n=nomBase(n);return n?n+' -CYCLEBEAT':''};

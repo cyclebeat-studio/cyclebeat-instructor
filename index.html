@@ -27,6 +27,8 @@ input,select{font:inherit;font-size:17px;color:#f4f4f4;background:#161616;border
 input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
 input[type=file]{padding:12px}
 label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#cfcfcf}
+.insfix{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#cfcfcf}.insfix b{font-size:17px;color:#f4f4f4;background:#111;border:1px dashed #333;border-radius:12px;padding:12px 14px}
+.sufx{position:relative;display:block}.sufx input{width:100%;padding-right:112px}.sufx em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:700;color:#a3ff12;pointer-events:none}
 button{font:inherit;font-size:18px;font-weight:600;min-height:54px;border-radius:14px;border:1px solid #2c2c2c;background:#222;color:#f4f4f4;padding:0 16px;width:100%}
 button.pri{background:var(--acc);border-color:var(--acc);color:#0b0b0b;font-weight:700}
 button:disabled{opacity:.45}
@@ -82,7 +84,9 @@ audio{width:100%}
  <h2>Nueva clase</h2>
  <div class="card">
   <label>Pista de audio de la clase (máx. 1 hora)<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"></label>
-  <label>Nombre de la clase<input id="nom" placeholder="Ej.: Montaña 45" autocomplete="off"></label>
+  <div class="insfix"><span>Instructor</span><b id="insV"></b></div>
+  <label>Nombre de la clase<span class="sufx"><input id="nom" placeholder="Ej.: Montaña 45" autocomplete="off"><em>-CYCLEBEAT</em></span></label>
+  <div class="note" id="nomV"></div>
   <label>Fecha de la clase<input type="date" id="fec"></label>
   <details class="wizbox"><summary>Personalizar la clase (opcional)</summary><div class="note">Si no cambias nada, el programa decide todo a partir de la música.</div><div id="wiz"></div></details>
   <button class="pri" id="gen">Generar clase</button>
@@ -163,11 +167,13 @@ async function revisar(l){
 }
 
 /* ---------- Nueva clase ---------- */
-$('new').onclick=()=>{$('wiz').innerHTML=cbWizHTML('w_');const d=new Date();d.setDate(d.getDate()+1);$('fec').value=localDate(d);$('nom').value='';$('file').value='';msg('');show('vNew')};
+const nomPrev=()=>{const n=nomBase($('nom').value);$('nomV').textContent=n?'Se guardará como: '+nomFmt(n):''};
+$('nom').oninput=nomPrev;
+$('new').onclick=()=>{$('wiz').innerHTML=cbWizHTML('w_');$('insV').textContent=insFmt((yo()||{}).nombre);const d=new Date();d.setDate(d.getDate()+1);$('fec').value=localDate(d);$('nom').value='';$('file').value='';nomPrev();msg('');show('vNew')};
 $('cancel').onclick=home;
-$('file').onchange=()=>{const f=$('file').files[0];if(f&&!$('nom').value)$('nom').value=f.name.replace(/\.[^.]+$/,'')};
+$('file').onchange=()=>{const f=$('file').files[0];if(f&&!$('nom').value)$('nom').value=f.name.replace(/\.[^.]+$/,'');nomPrev()};
 $('gen').onclick=async()=>{
- const f=$('file').files[0],nom=$('nom').value.trim(),y=yo();
+ const f=$('file').files[0],nom=nomBase($('nom').value),y=yo();
  if(!f){msg('Elige la pista de audio.');return}
  if(!nom){msg('Escribe el nombre de la clase.');return}
  $('gen').disabled=true;vivo(true); // en el mismo toque, para que el teléfono lo permita
@@ -176,8 +182,8 @@ $('gen').onclick=async()=>{
   const blocks=cbBuild(A,O);
   const ext=((f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1]).toLowerCase();
   const id=(slug(y.nombre)+'-'+slug(nom)+'-'+$('fec').value).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
-  const clase={id,ins:y.nombre,nom,fec:$('fec').value,file:f.name,src:'telefono',upd:new Date().toISOString(),T:A.T,bpm:A.bpm,en:A.en,gp:A.gp,on:cbPackOn(A.on),set:{o:O,warn:10},blocks};
-  const r={id,code:y.code,ins:y.nombre,nom,fec:clase.fec,file:f.name,ext,creado:clase.upd,estado:'local',clase,audio:f};
+  const clase={id,ins:insFmt(y.nombre),nom:nomFmt(nom),fec:$('fec').value,file:f.name,src:'telefono',upd:new Date().toISOString(),T:A.T,bpm:A.bpm,en:A.en,gp:A.gp,on:cbPackOn(A.on),set:{o:O,warn:10},blocks};
+  const r={id,code:y.code,ins:clase.ins,nom:clase.nom,fec:clase.fec,file:f.name,ext,creado:clase.upd,estado:'local',clase,audio:f};
   await guardar(r);prog(null);msg('');
   abrir(id);enviar(r); // se envía de fondo mientras el instructor ya ve su clase
  }catch(e){msg(e.message);prog(null);vivo(false)}
