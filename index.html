@@ -146,7 +146,7 @@ audio{width:100%;height:44px}
  <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
- <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 32</div>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 33</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -183,7 +183,7 @@ audio{width:100%;height:44px}
 <!-- 4. Ver / estudiar una clase -->
 <div id="vCls" class="col hide">
  <div class="tbar"><button class="sm" id="back">‹ Mis clases</button><span class="sp"></span><button id="del" class="sm dng">Borrar esta clase</button></div>
- <div class="head"><h2 id="cT"></h2><div class="note" id="cSub"></div></div>
+ <div class="head"><h2 id="cT"></h2><div style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px"><button class="sm" id="edit">🎚️ Editar clase</button><button class="sm" id="ren">✏️ Cambiar nombre</button><button class="sm" id="copy">📄 Hacer una copia</button></div><div class="note" id="cSub"></div></div>
  <div id="cState" class="card"></div>
  <div class="card">
   <div class="prof" id="prof"><div class="ph" id="ph"></div></div>
@@ -198,7 +198,7 @@ audio{width:100%;height:44px}
  </div>
  <button class="pri" data-go="sala"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg>Dar la clase en la sala</button>
  <div id="shBox"><button id="shr"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir clase</button><div class="note" id="shTx"></div></div>
- <div class="lock">La planimetría queda fija. Solo se proyecta y se da la clase en la sala.</div>
+ <div class="lock">Con «Editar clase» cambias las zonas cuando quieras; la sala recibe la planimetría nueva sola. Si la clase se está dando en ese momento, el cambio se usa la próxima vez que se cargue.</div>
  <h3 style="margin-top:6px">Bloques de la clase</h3>
  <div id="blks" class="col" style="gap:8px"></div>
 </div>
@@ -294,7 +294,7 @@ async function home(){
  const l=(await todas()).filter(r=>r.id!==BORR&&(!y||r.code===y.code)).sort((a,b)=>String(b.fec).localeCompare(String(a.fec))||String(b.creado).localeCompare(String(a.creado)));
  const hoy=localDate(),prox=l.filter(r=>String(r.fec)>=hoy).sort((a,b)=>String(a.fec).localeCompare(String(b.fec)))[0];
  const bo=await borrador();
- $('borr').innerHTML=bo?'<div class="resume"><h3 style="color:var(--acc)">Tienes una clase a medio armar</h3><div class="big">'+esc(nomFmt(bo.nom))+'</div><div class="note" style="color:#dcdcdc">Te saliste mientras armabas sus zonas. Retómala donde la dejaste: '+bo.blocks.length+' zonas · '+fmt(bo.t||0)+' de '+fmt(bo.A.T)+' · '+new Date(bo.upd).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</div><button class="btn pri" id="retoma">Retomar donde estaba</button><button class="btn ghost" id="descarta">Descartar</button></div>':'';
+ $('borr').innerHTML=bo?'<div class="resume"><h3 style="color:var(--acc)">'+(bo.editId?'Estabas editando una clase':'Tienes una clase a medio armar')+'</h3><div class="big">'+esc(nomFmt(bo.nom))+'</div><div class="note" style="color:#dcdcdc">Te saliste mientras armabas sus zonas. Retómala donde la dejaste: '+bo.blocks.length+' zonas · '+fmt(bo.t||0)+' de '+fmt(bo.A.T)+' · '+new Date(bo.upd).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</div><button class="btn pri" id="retoma">Retomar donde estaba</button><button class="btn ghost" id="descarta">Descartar</button></div>':'';
  if(bo){$('retoma').onclick=retomar;$('descarta').onclick=async()=>{if(confirm('¿Descartar «'+nomFmt(bo.nom)+'»? Se pierde lo que armaste.')){await tx('readwrite',s=>s.delete(BORR));home()}}}
  $('cnt').textContent=l.length?l.length+(l.length>1?' clases':' clase'):'';
  if(prox){const c=CHIP[prox.estado]||CHIP.local,z=[0,0,0,0,0];prox.clase.blocks.forEach(b=>z[zone(b.k)]+=b.e-b.s);
@@ -313,7 +313,11 @@ async function revisar(l){
   if(r.estado==='subiendo'||r.estado==='local'){if(!CANCEL.has(r.id))enviar(r,true);continue}
   if(r.metaPend){await asegurarMeta(r,r.metaPend);continue}
   if(r.estado!=='enviada'&&r.estado!=='recibida')continue;
+  if(r.nomNube){try{await ajustesNube(r);delete r.nomNube;await guardar(r)}catch(e){}}
   const d=await fbEstado(r.id);
+  // nombre cambiado en la laptop de la sala: también cambia aquí (salvo que el cambio de este teléfono todavía no llegue)
+  if(d&&d.nom){if(r.nomPend){if(d.nom===r.nomPend){delete r.nomPend;await guardar(r)}}
+   else if(d.nom!==r.nom){r.nom=d.nom;r.clase.nom=d.nom;await guardar(r);if(C&&C.id===r.id){C=r;$('cT').textContent=r.nom}else if(!$('vHome').classList.contains('hide'))home()}}
   // la borraron en la laptop de la sala: también desaparece de este teléfono
   if(d&&d.estado==='borrado'){await tx('readwrite',s=>s.delete(r.id));quitadas++;if(C&&C.id===r.id){$('au').pause();C=null}continue}
   if(r.estado==='enviada'&&(!d||d.estado==='recibido')){r.estado='recibida';await guardar(r);if(!$('vHome').classList.contains('hide'))home()}
@@ -352,7 +356,17 @@ async function armar(d){
  const blocks=await cbEditor({A:d.A,file:d.file,blocks:d.blocks,opts:d.O,title:nomFmt(d.nom),t0:d.t,sel0:d.sel,
   alCambiar:e=>{Object.assign(b,e,{upd:new Date().toISOString()});clearTimeout(pend);pend=setTimeout(()=>guardar(b).catch(()=>{}),150)}});
  clearTimeout(pend);
+ if(!blocks&&d.editId){await tx('readwrite',s=>s.delete(BORR));vivo(false);abrir(d.editId);return}
  if(!blocks){await tx('readwrite',s=>s.delete(BORR));msg('No se guardó la clase. Puedes volver a pulsar «Generar clase».');vivo(false);if($('vNew').classList.contains('hide'))home();return}
+ if(d.editId){ // clase ya creada que se volvió a editar
+  const r=await una(d.editId);if(!r){await tx('readwrite',s=>s.delete(BORR));return home()}
+  r.clase.blocks=blocks;r.clase.upd=new Date().toISOString();
+  if(vaANube(r)){r.bupd=r.clase.upd;r.nomNube=1} // la planimetría nueva se deja en la nube para la sala
+  await guardar(r);await tx('readwrite',s=>s.delete(BORR));vivo(false);abrir(r.id);
+  if(r.nomNube)try{await ajustesNube(r);delete r.nomNube;await guardar(r)}catch(e){}
+  if(C&&C.id===r.id){C=r;estadoUI()}
+  return;
+ }
  const {A,O,file:f,nom,fec}=d;
  const ext=((f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1]).toLowerCase();
  const id=(slug(y.nombre)+'-'+slug(nom)+'-'+fec).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
@@ -423,6 +437,43 @@ async function enviar(r,quieto){
 }
 addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&Object.keys(enviando).length&&'wakeLock' in navigator)try{lock=await navigator.wakeLock.request('screen')}catch(e){}});
 
+/* ---------- Cambiar el nombre de una clase ----------
+   En el teléfono cambia al momento. Si la clase ya está (o va) en la nube, se deja el nombre nuevo para que la laptop
+   también lo cambie. Si se cambia en la laptop, la app lo recibe sola. */
+// Deja en la nube los ajustes de la clase (nombre y, si se editó, la planimetría) para que la laptop los aplique.
+async function ajustesNube(r){
+ const s=await fbToken(),base='/compartir/'+r.id,d={code:r.code,uid:s.uid,nom:r.nom,upd:new Date().toISOString()};
+ if(r.bupd){d.blocks=JSON.stringify(r.clase.blocks);d.bupd=r.bupd}
+ const mask=Object.keys(d).map(k=>'updateMask.fieldPaths='+k).join('&');
+ try{await fbReq(base+'?currentDocument.exists=true&'+mask,{method:'PATCH',body:JSON.stringify(toFS(d))})}
+ catch(e){if(!(e.status>=400&&e.status<500))throw e;await fbReq(base,{method:'PATCH',body:JSON.stringify(toFS(Object.assign({para:r.comp||''},d)))})}
+}
+const nombreNube=ajustesNube;
+const vaANube=r=>r.estado==='enviada'||r.estado==='recibida'||!!r.subida||!!r.directa;
+/* ---------- Editar una clase ya creada, o hacer una copia ----------
+   Editar: se vuelve a abrir la línea de tiempo con su música; al guardar, la planimetría nueva llega sola a la sala
+   (sin volver a enviar la música). Copia: una clase nueva con otro nombre, que se envía a la sala como cualquier otra. */
+async function editarClase(r){
+ const c=r.clase,A={T:c.T,bpm:c.bpm,en:c.en,gp:c.gp,on:cbUnpackOn(c.on)};
+ $('au').pause();vivo(true);
+ try{await armar({code:r.code,A,O:(c.set&&c.set.o)||{},file:r.audio,nom:nomBase(r.nom),fec:r.fec,blocks:c.blocks,editId:r.id})}catch(e){alert(e.message);abrir(r.id)}
+}
+async function copiarClase(r){
+ const v=prompt('Nombre de la copia:',nomBase(r.nom)+' 2');if(v==null)return;const n=nomBase(v);if(!n){alert('Escribe un nombre.');return}
+ const y=yo(),now=new Date().toISOString(),id=(slug(y.nombre)+'-'+slug(n)+'-'+r.fec).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
+ const clase=JSON.parse(JSON.stringify(Object.assign({},r.clase,{blocks:r.clase.blocks})));
+ Object.assign(clase,{id,nom:nomFmt(n),ins:insFmt(y.nombre),upd:now});
+ const c={id,code:y.code,ins:clase.ins,nom:clase.nom,fec:r.fec,file:r.file,ext:r.ext,creado:now,estado:'local',clase,audio:r.audio,liviano:!!r.liviano};
+ await guardar(c);$('au').pause();abrir(id);enviar(c);
+}
+$('edit').onclick=()=>{if(C)editarClase(C)};
+$('copy').onclick=()=>{if(C)copiarClase(C)};
+$('ren').onclick=async()=>{
+ const r=C;if(!r)return;const v=prompt('Nuevo nombre de la clase:',nomBase(r.nom));if(v==null)return;const n=nomBase(v);if(!n){alert('Escribe un nombre.');return}
+ r.nom=nomFmt(n);r.clase.nom=r.nom;const enN=vaANube(r);
+ if(enN)r.nomPend=r.nom;await guardar(r);$('cT').textContent=r.nom;
+ if(enN)try{await nombreNube(r)}catch(e){r.nomNube=1;await guardar(r)} // sin internet: se reintenta solo
+};
 /* ---------- Pasar la clase directo a la laptop por el wifi de la sala ----------
    La app (internet, https) no puede hablar directo con la laptop (wifi local, http). Por eso abre una ventana de la
    laptop (/recibir) y le entrega la clase con postMessage; esa ventana la sube a la laptop. El envío por internet
