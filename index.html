@@ -138,7 +138,7 @@ audio{width:100%;height:44px}
  <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
- <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 26</div>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 27</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -201,8 +201,9 @@ audio{width:100%;height:44px}
   <h3 style="color:var(--acc)">¿Se te cerró la app o saliste?</h3>
   <div class="big">Retoma tu clase</div>
   <div class="note" style="color:#dcdcdc">La clase sigue sonando en la sala aunque cierres el teléfono. Toca el botón y vuelves al control en vivo en el mismo punto, con la pausa, los bloques y el volumen.</div>
-  <a class="btn pri" id="goSala" href="http://cyclebeat.local:8090/instructor" rel="noopener">Retomar la clase en la sala</a>
-  <a class="btn" id="goHot" href="http://192.168.137.1:8090/instructor" rel="noopener">Retomar con la red CYCLEBEAT-SALA</a>
+  <button class="btn pri" data-sala="wifi">Retomar la clase en la sala</button>
+  <button class="btn" data-sala="hot">Retomar con la red CYCLEBEAT-SALA</button>
+  <div class="note salaMsg hide"></div>
  </div>
  <div class="card">
   <h3>Para empezar una clase</h3>
@@ -211,7 +212,9 @@ audio{width:100%;height:44px}
    <li><span>Toca <b>Abrir el control de la sala</b>, o escanea el código QR de la pantalla de espera.</span></li>
    <li><span>Carga tu clase y pulsa <b>Iniciar clase</b>.</span></li>
   </ol>
-  <a class="btn pri" href="http://cyclebeat.local:8090/instructor" rel="noopener">Abrir el control de la sala</a>
+  <button class="btn pri" data-sala="wifi">Abrir el control de la sala</button>
+  <div class="note salaMsg hide"></div>
+  <div class="note" id="salaDir"></div>
   <div class="note">El botón de la red CYCLEBEAT-SALA solo funciona conectado a esa red. Si ninguno abre, escanea el QR de la pantalla.</div>
  </div>
 </div>
@@ -231,6 +234,19 @@ audio{width:100%;height:44px}
 const $=i=>document.getElementById(i);
 $('logo').innerHTML=logo();
 const views=['vLogin','vHome','vNew','vCls','vSala'];
+/* La sala: la laptop publica en la nube su dirección dentro del wifi del estudio. Se guarda en el teléfono por si
+   en la sala no hay internet. Sin dirección conocida se usa cyclebeat.local (no todos los teléfonos la encuentran). */
+const SALA=()=>{try{return JSON.parse(localStorage.cb_sala||'{}')}catch(e){return {}}};
+function salaPinta(){const s=SALA(),d=$('salaDir');if(!d)return;
+ d.textContent=s.ips?'Sala: '+s.ips.split(',')[0]+(s.upd?' · vista '+new Date(s.upd).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''):'Todavía no se conoce la dirección de la sala: abre CYCLEBEAT en la laptop con internet.'}
+async function salaBuscar(){salaPinta();try{const o=fromFS(await fbReq('/sala/laptop'));if(o.ips){localStorage.cb_sala=JSON.stringify({ips:o.ips,port:o.port,upd:o.upd});salaPinta()}}catch(e){}}
+let salaT=0;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sala]');if(!b)return;
+ const s=SALA(),hot=b.dataset.sala==='hot',ip=hot?'192.168.137.1':(s.ips?s.ips.split(',')[0]:'cyclebeat.local'),port=s.port||8090;
+ const m=b.parentNode.querySelector('.salaMsg');if(m){m.classList.remove('hide');m.style.color='';m.textContent='Abriendo el control de la sala ('+ip+')…'}
+ clearTimeout(salaT);salaT=setTimeout(()=>{if(m&&document.visibilityState==='visible'){m.style.color='var(--bad,#ff6b6b)';
+  m.innerHTML=hot?'No se pudo abrir. Este botón solo funciona conectado a la red <b>CYCLEBEAT-SALA</b>.':'No se pudo abrir. Revisa que estés en el <b>wifi del estudio</b> (no en datos móviles) y que CYCLEBEAT esté abierto en la laptop. También puedes escanear el QR de la pantalla de espera.'}},9000);
+ location.href='http://'+ip+':'+port+'/instructor'});
 const TAB={vHome:'home',vCls:'home',vNew:'nuevo',vSala:'sala'};
 const show=v=>{views.forEach(x=>$(x).classList.toggle('hide',x!==v));document.body.classList.toggle('notab',v==='vLogin'||v==='vNew');
  document.querySelectorAll('#tabs [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===TAB[v]));scrollTo(0,0)};
@@ -239,7 +255,7 @@ const miniH=(P,T)=>P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/
 const fechaTx=f=>{if(!f)return'';const d=new Date(f+'T12:00'),h=new Date();h.setHours(12,0,0,0);const n=Math.round((d-h)/864e5);
  return n===0?'Hoy':n===1?'Mañana':n===-1?'Ayer':d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'})};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const v=g.dataset.go;
- if(v==='home'){$('au').pause();C=null;home()}else if(v==='new')$('new').click();else if(v==='sala'){show('vSala')}});
+ if(v==='home'){$('au').pause();C=null;home()}else if(v==='new')$('new').click();else if(v==='sala'){show('vSala');salaBuscar()}});
 const localDate=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 const msg=t=>{$('msg').textContent=t};
