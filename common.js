@@ -15,19 +15,19 @@ const TY={
 const CTA_DEF='¡Gracias por pedalear con nosotros!\nReserva ya tu próxima clase';
 const POS=['Sentado','De pie (pos. 2)','De pie (pos. 3)','Alterna sentado / de pie','Sentado o de pie'];
 const ZN=[['Z1','50–60 %'],['Z2','60–70 %'],['Z3','70–80 %'],['Z4','80–90 %'],['Z5','90–100 %']];
-// Zonas y cargas de CYCLEBEAT: Z1 blanca (sin carga y vuelta a la calma), Z2 azul (ligera),
-// Z3 amarilla (moderada), Z4 naranja (intensa), Z5 roja (muy intensa)
+// Zonas de esfuerzo de CYCLEBEAT: Z1 blanca (muy ligero, también la vuelta a la calma), Z2 azul (ligero),
+// Z3 amarilla (moderado), Z4 naranja (intenso), Z5 roja (muy intenso)
 const ZC=['#f2f2f2','#2f9bff','#ffd400','#ff8a00','#ff2d2d'];
-const ZNAME=['Sin carga','Carga ligera','Carga moderada','Carga intensa','Carga muy intensa'];
+const ZNAME=['Esfuerzo muy ligero','Esfuerzo ligero','Esfuerzo moderado','Esfuerzo intenso','Esfuerzo muy intenso'];
 const BRAND={bg:'#0b0b0b',lime:'#a3ff12',ink:'#f4f4f4'};
 const zone=k=>k<=2?0:k<=4?1:k<=6?2:k<=7?3:4;
 const colOf=b=>ZC[zone(b.k)];
-// Carga en palabras: una por zona (la escala interna 1–10 define zona y color).
-const CARGA=['Sin carga','Ligera','Moderada','Intensa','Muy intensa'];
+// Esfuerzo en palabras: uno por zona (la escala interna 1–10 define zona y color).
+const CARGA=['Muy ligero','Ligero','Moderado','Intenso','Muy intenso'];
 const cargaI=k=>zone(k);
 const cargaTxt=k=>CARGA[cargaI(k)];
-// «carga ligera», «carga intensa»… y en la zona blanca simplemente «sin carga»
-const cargaFrase=k=>zone(k)===0?'sin carga':'carga '+cargaTxt(k).toLowerCase();
+// «esfuerzo ligero», «esfuerzo intenso»…
+const cargaFrase=k=>'esfuerzo '+cargaTxt(k).toLowerCase();
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

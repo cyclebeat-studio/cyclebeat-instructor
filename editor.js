@@ -99,7 +99,7 @@ function cbEditor({A,file,blocks,opts,title}){
   const b=P[sel],z=zOf(b),lk=locked(b);
   q('#cbSel').innerHTML=`<div class="k">Zona ${sel+1} de ${P.length} · ${fmt(b.s)} – ${fmt(b.e)} (${fmt(b.e-b.s)})</div>
    <div class="zs"><button data-a="zd" ${lk||z===0?'disabled':''} aria-label="Bajar intensidad">▼</button><div class="zv" style="background:${ZC[z]}"><b>${ZN[z][0]}</b><span>${ZNAME[z]}</span></div><button data-a="zu" ${lk||z===4?'disabled':''} aria-label="Subir intensidad">▲</button></div>
-   ${lk?'<div class="note lock">'+esc(tyOf(b).n)+': va siempre en zona blanca, sin carga. Su largo lo eligió el instructor al crear la clase.</div>':''}
+   ${lk?'<div class="note lock">'+esc(tyOf(b).n)+': va siempre en zona blanca, esfuerzo muy ligero. Su largo lo eligió el instructor al crear la clase.</div>':''}
    <div class="g2">
     <label>Técnica<select data-f="t" ${lk?'disabled':''}>${(lk?[b.t]:CB_TEC).map(t=>'<option value="'+t+'"'+(t===b.t?' selected':'')+'>'+TY[t].n+'</option>').join('')}</select></label>
     <label>Posición<select data-f="p" ${b.t==='fin'?'disabled':''}>${[...new Set([...POS,b.p])].map(p=>'<option'+(p===b.p?' selected':'')+'>'+esc(p)+'</option>').join('')}</select></label>
