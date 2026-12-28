@@ -6,10 +6,21 @@ const cbTick=()=>new Promise(r=>setTimeout(r,0));
 
 /* ---------- Respuestas del asistente (por defecto: el programa decide todo) ---------- */
 // wu: minutos de calentamiento · fin: minutos del final de clase libre (0 = sin final libre). Al crear una clase las dos son obligatorias.
-const CB_DEF={tipo:'auto',lv:0,zmax:5,rmin:60,rmax:110,wu:5,cd:4,fin:0,finTipo:'libre',modo:'',mn:45,canc:true,spr:1,escl:false,
+const CB_DEF={tipo:'auto',lv:0,zmax:5,rmin:60,rmax:110,wu:5,cd:4,fin:0,finTipo:'libre',modo:'',prot:'auto',mn:45,canc:true,spr:1,escl:false,
  // reglas avanzadas
  escRpm:80,carRpm:95,altaE:.66,sprE:.74,cambioBpm:3.5,maxB:180};
-const CB_TIPOS={auto:'Que decida el programa',resistencia:'Resistencia (más escaladas)',ritmo:'Ritmo (más llanos y carrera)',hiit:'Intervalos / HIIT (sprints y recuperaciones)',mixta:'Mixta'};
+const CB_TIPOS={auto:'Que decida el programa',resistencia:'Resistencia (más escaladas)',ritmo:'Ritmo (más llanos y carrera)',hiit:'Intervalos / HIIT (sprints y recuperaciones)',vo2:'Intervalos VO2máx (zona 5 y zona 2)',mixta:'Mixta'};
+// Rutinas de intervalos para la potencia aeróbica máxima (VO2máx): trabajo en Z5 y recuperación en Z1.
+// w: segundos de trabajo · r: segundos de recuperación (lista para la pirámide) · n: repeticiones por serie · sets: series · sr: pausa entre series
+const CB_PROT={
+ auto:{n:'Que decida el programa'},
+ p3030:{n:'30/30 · 30 s fuerte, 30 s suave',w:30,r:30,n2:10,sets:2,sr:180},
+ p4020:{n:'40/20 · 40 s fuerte, 20 s suave',w:40,r:20,n2:8,sets:2,sr:180},
+ p11:{n:'1/1 · 1 min fuerte, 1 min suave',w:60,r:60,n2:6,sets:2,sr:150},
+ p22:{n:'2/2 · 2 min fuerte, 2 min suave',w:120,r:120,n2:5,sets:1,sr:0},
+ p44:{n:'4×4 · 4 min fuerte, 3 min suave',w:240,r:180,n2:4,sets:1,sr:0},
+ pir:{n:'Pirámide · 30-60-90-120-90-60-30 s',pir:[30,60,90,120,90,60,30],sets:1,sr:0}
+};
 function cbOpts(o){
  const r=Object.assign({},CB_DEF);
  for(const k in CB_DEF)if(o&&o[k]!=null&&o[k]!=='')r[k]=typeof CB_DEF[k]==='number'?+o[k]:typeof CB_DEF[k]==='boolean'?(o[k]===true||o[k]==='true'||o[k]===1):o[k];
@@ -39,13 +50,14 @@ function cbReqFalta(p){const g=id=>document.getElementById(p+id);
 function cbWizHTML(p,o){
  o=cbOpts(o);const sel=(id,opts,v)=>'<select id="'+p+id+'">'+opts.map(([k,t])=>'<option value="'+k+'"'+(String(k)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>';
  const num=(id,v,a,b)=>'<input type="number" id="'+p+id+'" min="'+a+'" max="'+b+'" value="'+v+'">';
- return '<div class="wiz">'+
- '<label>Tipo de clase'+sel('tipo',Object.entries(CB_TIPOS),o.tipo)+'</label>'+
+ return '<style>.wiz .vo2o{display:none!important}.wiz.vo2 .vo2o{display:flex!important}</style><div class="wiz'+(o.tipo==='vo2'?' vo2':'')+'">'+
+ '<label>Tipo de clase'+sel('tipo',Object.entries(CB_TIPOS),o.tipo).replace('<select','<select onchange="this.closest(\'.wiz\').classList.toggle(\'vo2\',this.value===\'vo2\')"')+'</label>'+
  '<label>Nivel del grupo'+sel('lv',[[-1,'Principiante'],[0,'Intermedio'],[1,'Avanzado']],o.lv)+'</label>'+
  '<label>Intensidad máxima'+sel('zmax',[[3,'Hasta Z3 (moderada)'],[4,'Hasta Z4 (fuerte)'],[5,'Hasta Z5 (máxima)']],o.zmax)+'</label>'+
  '<label>Cadencia mínima (RPM)'+num('rmin',o.rmin,40,100)+'</label>'+
  '<label>Cadencia máxima (RPM)'+num('rmax',o.rmax,60,130)+'</label>'+
  '<label>Bloques'+sel('mn',[[30,'Cortos (desde 30 s)'],[45,'Normales (desde 45 s)'],[75,'Largos (desde 75 s)']],o.mn)+'</label>'+
+ '<label class="vo2o">Rutina de intervalos'+sel('prot',Object.entries(CB_PROT).map(([k,v])=>[k,v.n]),o.prot)+'</label>'+
  '<label>Sprints'+sel('spr',[[0,'Ninguno'],[1,'Pocos'],[2,'Muchos']],o.spr)+'</label>'+
  '<label class="chk"><input type="checkbox" id="'+p+'canc"'+(o.canc?' checked':'')+'> Cambiar de bloque en cada cambio de canción</label>'+
  '<label class="chk"><input type="checkbox" id="'+p+'escl"'+(o.escl?' checked':'')+'> Escaladas largas (unir escaladas seguidas)</label>'+
@@ -65,7 +77,7 @@ function cbWizRead(p){
  return cbOpts(o);
 }
 // Resumen en palabras de las respuestas (para mostrar en la clase creada)
-function cbOptsTxt(o){o=cbOpts(o);return [CB_TIPOS[o.tipo],['Principiante','Intermedio','Avanzado'][o.lv+1],'hasta Z'+o.zmax,o.rmin+'–'+o.rmax+' RPM','sprints: '+['ninguno','pocos','muchos'][o.spr],'calentamiento '+o.wu+' min'].concat(o.fin?['final libre '+o.fin+' min']:[]).concat(o.modo==='mano'?['zonas armadas a mano']:o.modo==='programa'?['zonas revisadas en la línea de tiempo']:[]).join(' · ')}
+function cbOptsTxt(o){o=cbOpts(o);return [CB_TIPOS[o.tipo]+(o.tipo==='vo2'?' · '+CB_PROT[o.prot].n.split(' · ')[0].replace('Que decida el programa','rutina automática'):''),['Principiante','Intermedio','Avanzado'][o.lv+1],'hasta Z'+o.zmax,o.rmin+'–'+o.rmax+' RPM','sprints: '+['ninguno','pocos','muchos'][o.spr],'calentamiento '+o.wu+' min'].concat(o.fin?['final libre '+o.fin+' min']:[]).concat(o.modo==='mano'?['zonas armadas a mano']:o.modo==='programa'?['zonas revisadas en la línea de tiempo']:[]).join(' · ')}
 
 /* ---------- Análisis de audio ---------- */
 // file: Blob/File. ui: {msg(t), prog(f|null)}
@@ -172,8 +184,54 @@ function cbBlock(A,s,e,o,prev,wu,cd){
  b.k=clamp(TY[b.t].k+(b.t==='cal'||b.t==='vca'?0:o.lv)+(b.t.startsWith('esc')?Math.round((en-.5)*2):0),1,CB_KMAX[o.zmax]||10);
  return b;
 }
+// Cuadra un tiempo con el compás de la música (cada 4 tiempos), para que el cambio caiga en el golpe.
+function cbCompas(A,t){
+ const SLOT=CB_SLOT,i=clamp(Math.floor(t/SLOT),0,A.bpm.length-1),b=A.bpm[i]||120,bar=240/b;
+ const ph=cbPhase(A,Math.max(0,t-bar*4),Math.min(A.T,t+bar*4),b),k=Math.round((t-ph)/bar);
+ return ph+k*bar;
+}
+// Arma la lista de intervalos [{w,r}] de la rutina elegida, ajustada al nivel y al tiempo disponible.
+function cbIntervalos(o,disp){
+ let id=o.prot;
+ if(!CB_PROT[id]||id==='auto')id=o.lv<0?'p11':o.lv>0?(disp>=1800?'p44':'p4020'):'p3030';
+ const P=CB_PROT[id],f=o.lv<0?.7:o.lv>0?1.2:1;let sets=P.sets,n=P.n2?Math.max(2,Math.round(P.n2*f)):0;
+ const arma=()=>{const L=[];for(let s=0;s<sets;s++){
+  if(P.pir)P.pir.forEach(w=>L.push({w,r:w}));else for(let i=0;i<n;i++)L.push({w:P.w,r:P.r});
+  if(s<sets-1)L[L.length-1].r=Math.max(L[L.length-1].r,P.sr)}return L};
+ let L=arma();const dur=L=>L.reduce((x,y)=>x+y.w+y.r,0);
+ // si no cabe, menos repeticiones y luego menos series
+ while(dur(L)>disp&&(n>2||sets>1)){if(sets>1&&(n<=4||P.pir))sets--;else if(n>2)n--;else sets--;L=arma()}
+ while(dur(L)>disp&&L.length>2)L.pop();
+ return {id,L};
+}
+// Clase de intervalos VO2máx: calentamiento, una preparación en zonas medias, las series de intervalos
+// (Z5 ↔ Z1) cuadradas con el compás, y lo que quede antes del final en zonas medias.
+function cbBuildVO2(A,o){
+ const base=cbBuild(A,Object.assign({},o,{tipo:'mixta',zmax:Math.min(o.zmax,3),prot:'auto',_vo2:1}));
+ const T=A.T,fin=base.find(b=>b.t==='fin'),wuB=base.find(b=>b.t==='cal');
+ const a0=(wuB?wuB.e:0)+Math.min(240,T*.08),end=(fin?fin.s:base.filter(b=>b.t==='vca').reduce((m,b)=>Math.min(m,b.s),T))-Math.min(180,T*.06);
+ if(end-a0<240)return base;
+ const {L}=cbIntervalos(o,end-a0),tot=L.reduce((x,y)=>x+y.w+y.r,0);
+ let t=cbCompas(A,a0+Math.max(0,(end-a0-tot)/2));const iv=[];
+ const kz=o.zmax>=5?CB_ZK[4]:o.zmax===4?CB_ZK[3]:CB_ZK[2];
+ L.forEach((x,i)=>{const t1=cbCompas(A,t+x.w),t2=i===L.length-1?t1+x.r:cbCompas(A,t1+x.r);
+  const w=cbBlock(A,t,t1,o,'',0,0);w.t='vo2';w.p=TY.vo2.p;w.k=kz;
+  const r=cbBlock(A,t1,t2,o,'vo2',0,0);r.t='rec';r.p=TY.rec.p;r.k=CB_ZK[1];r.rpm=Math.min(r.rpm,Math.max(o.rmin,85));
+  iv.push(w,r);t=t2});
+ const s=iv[0].s,e=iv[iv.length-1].e;
+ // se recortan los bloques que se cruzan con los intervalos
+ const antes=base.filter(b=>b.s<s).map(b=>Object.assign({},b,{e:Math.min(b.e,s)})).filter(b=>b.e-b.s>=8);
+ const desp=base.filter(b=>b.e>e).map(b=>Object.assign({},b,{s:Math.max(b.s,e)})).filter(b=>b.e-b.s>=8);
+ const P=antes.concat(iv,desp);
+ // sin huecos: cada bloque empieza donde termina el anterior
+ for(let i=1;i<P.length;i++)P[i].s=P[i-1].e;
+ // un resto muy corto se une al bloque vecino
+ for(let i=1;i<P.length-1;i++)if(P[i].e-P[i].s<20&&P[i].t!=='vo2'&&P[i].t!=='rec'&&P[i].t!=='fin'){P[i-1].e=P[i].e;P.splice(i,1);i--}
+ return P;
+}
 function cbBuild(A,opts){
  const o=cbOpts(opts);if(o.fin)o.cd=0;   // con final libre, ese tiempo hace de vuelta a la calma
+ if(o.tipo==='vo2'&&!opts._vo2)return cbBuildVO2(A,o);
  const {segs,wu,cd}=cbSegment(A,o);let prev='';
  let P=segs.map(x=>{const b=cbBlock(A,x.s,x.e,o,prev,wu,cd);prev=b.t;return b});
  if(o.escl)for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(a.t.startsWith('esc')&&b.t.startsWith('esc')&&b.e-a.s<=Math.max(o.maxB,300)){a.e=b.e;a.k=Math.max(a.k,b.k);if(b.t==='escp'){a.t='escp';a.p=TY.escp.p}P.splice(i+1,1);i--}}

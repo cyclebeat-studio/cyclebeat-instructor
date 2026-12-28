@@ -2,7 +2,7 @@
 // sube o baja la intensidad y elige técnica, posición y cadencia de cada zona.
 // Lo usan el panel de la PC y la app del instructor (necesita common.js y analisis.js).
 const CB_ZK=[2,4,6,7,9]; // carga interna para cada zona Z1..Z5
-const CB_TEC=['lla','sal','car','esc','escp','spr','rec'];
+const CB_TEC=['lla','sal','car','esc','escp','spr','vo2','rec'];
 
 // Clase armada a mano: calentamiento, un tramo de trabajo para repartir y el final.
 function cbManual(A,opts){
@@ -28,7 +28,14 @@ function cbEditor({A,file,blocks,opts,title}){
 #cbEd .eh{display:flex;align-items:center;gap:10px;padding:0 14px 10px;border-bottom:1px solid #232323}
 #cbEd .eh .t{flex:1}#cbEd .eh b{display:block;font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.03em}#cbEd .eh span{font-size:13px;color:#9a9a9a}
 #cbEd .body{flex:1;overflow:auto;padding:12px 14px;display:grid;gap:12px;align-content:start;grid-auto-rows:max-content;max-width:1100px;width:100%;margin:0 auto}
-#cbEd .tl{position:relative;min-height:274px;overflow-x:auto;overflow-y:hidden;background:#0d0d0d;border:1px solid #232323;border-radius:14px;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+#cbEd .tl{position:relative;min-height:274px;overflow-x:auto;overflow-y:hidden;background:#0d0d0d;border:1px solid #232323;border-radius:14px 14px 0 0;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}
+#cbEd .tl::-webkit-scrollbar{display:none}
+#cbEd .sb{position:relative;height:34px;margin-top:-12px;background:#141414;border:1px solid #232323;border-top:0;border-radius:0 0 14px 14px;touch-action:none;cursor:pointer}
+#cbEd .sb::before{content:"";position:absolute;left:10px;right:10px;top:15px;height:4px;border-radius:2px;background:#2a2a2a}
+#cbEd .sb i{position:absolute;top:6px;bottom:6px;min-width:44px;border-radius:11px;background:#5a5a5a;border:1px solid #777;cursor:grab;display:flex;align-items:center;justify-content:center;gap:3px}
+#cbEd .sb i::before{content:"‹ ›";color:#d0d0d0;font:700 13px/1 Barlow,sans-serif;letter-spacing:.2em}
+#cbEd .sb.full{display:none}
+#cbEd .sb.arr i{background:#a3ff12;border-color:#a3ff12;cursor:grabbing}#cbEd .sb.arr i::before{color:#0a0a0a}
 #cbEd .trk{position:relative;height:270px}
 #cbEd canvas{position:absolute;left:0;top:0;height:100%;pointer-events:none}
 #cbEd .bk{position:absolute;bottom:108px;border-radius:6px 6px 0 0;opacity:.88;display:flex;align-items:flex-start;justify-content:center;font:400 17px/1 "Bebas Neue",sans-serif;color:#0a0a0a;padding-top:4px;overflow:hidden;border-right:2px solid #0d0d0d}
@@ -61,26 +68,43 @@ function cbEditor({A,file,blocks,opts,title}){
 #cbEd .rp b{text-align:center;font:400 30px/1 "Bebas Neue",sans-serif}
 #cbEd .note{font-size:13px;color:#9a9a9a}
 #cbEd .acts{display:flex;flex-wrap:wrap;gap:8px}#cbEd .acts button{flex:1}
-#cbEd .lock{border-left:3px solid #a3ff12;padding-left:10px}`;document.head.appendChild(st)}
+#cbEd .lock{border-left:3px solid #a3ff12;padding-left:10px}
+#cbEd .ivm{position:fixed;inset:0;z-index:60;background:#000b;display:grid;place-items:center;padding:16px}
+#cbEd .ivm .card{width:100%;max-width:440px;max-height:100%;overflow:auto}
+#cbEd .ivm h3{margin:0;font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.03em}
+#cbEd .ivm .g2{grid-template-columns:1fr 1fr}
+#cbEd .ivm .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#cbEd .ivm .res{font-size:14px;color:#f5f5f5;background:#0d0d0d;border:1px solid #2a2a2a;border-radius:12px;padding:10px 12px}`;document.head.appendChild(st)}
  const R=document.createElement('div');R.id='cbEd';R.setAttribute('role','dialog');
  R.innerHTML=`<div class="eh"><div class="t"><b>Arma tu clase</b><span></span></div><button data-a="no">Cancelar</button><button class="pri" data-a="ok">Guardar clase</button></div>
  <div class="body">
-  <div class="note">Arrastra la <b>línea verde</b> (agárrala del círculo de abajo) o toca la pista para ponerla donde quieras, y pulsa <b>Agregar zona aquí</b> para dividir en ese punto. Arrastra los cortes blancos para ajustarlos. Para ajustar fino, acerca la pista con la <b>lupa +</b> (o pellizca la pista con dos dedos; en la laptop, Ctrl + rueda del mouse). Toca una zona para cambiar su intensidad, técnica, posición y cadencia.</div>
+  <div class="note">Toca una zona para elegirla y cambiar su intensidad, técnica, posición y cadencia. La <b>línea verde</b> se mueve solo arrastrando su <b>círculo de abajo</b>; ponla donde quieras y pulsa <b>Agregar zona aquí</b> para dividir en ese punto. Para moverte a los lados usa la <b>barra de abajo</b> de la pista. Arrastra los cortes blancos para ajustarlos. Para ajustar fino, acerca la pista con la <b>lupa +</b> (o pellizca la pista con dos dedos; en la laptop, Ctrl + rueda del mouse).</div>
   <div class="tl"><div class="trk"><canvas></canvas><div class="bks"></div><div class="wl">Música</div><div class="ph"><i title="Arrastra la línea"></i></div><div class="rl"></div></div></div>
+  <div class="sb full" aria-label="Desplazar la línea de tiempo"><i></i></div>
   <div class="tp"><span class="tm">0:00 / 0:00</span><span class="zg"><button data-a="zm" aria-label="Alejar" disabled>${LUPA}−</button><span class="zl">x1</span><button data-a="zp" aria-label="Acercar">${LUPA}+</button></span><button data-a="pv">◀ Zona</button><button class="pri play" data-a="pl">▶ Escuchar</button><button data-a="nx">Zona ▶</button></div>
-  <div class="acts"><button class="pri" data-a="add">+ Agregar zona aquí</button><button data-a="und" disabled aria-label="Deshacer el último cambio">↶ Deshacer</button><button data-a="del">Quitar esta zona</button></div>
+  <div class="acts"><button class="pri" data-a="add">+ Agregar zona aquí</button><button data-a="und" disabled aria-label="Deshacer el último cambio">↶ Deshacer</button><button data-a="del">Quitar esta zona</button><button data-a="iv">⚡ Agregar intervalos</button></div>
   <div class="card" id="cbSel"></div>
  </div>`;
  document.body.appendChild(R);document.body.style.overflow='hidden';
  R.querySelector('.eh span').textContent=title||'';
- const q=s=>R.querySelector(s),tl=q('.tl'),trk=q('.trk'),cv=q('canvas'),bks=q('.bks'),ph=q('.ph'),rl=q('.rl');
+ const q=s=>R.querySelector(s),sb=q('.sb'),sbi=q('.sb i'),tl=q('.tl'),trk=q('.trk'),cv=q('canvas'),bks=q('.bks'),ph=q('.ph'),rl=q('.rl');
  const au=new Audio();const url=URL.createObjectURL(file);au.src=url;au.preload='auto';
  const W=()=>Math.max(tl.clientWidth,tl.clientWidth*zoom),X=t=>t/T*W(),Tx=x=>clamp(x/W()*T,0,T);
  const locked=b=>b.t==='cal'||b.t==='fin'||b.t==='vca';
  const zOf=b=>zone(b.k);
  function rehaz(b){ // vuelve a medir la música del tramo (BPM, fase y cadencia si no se cambió a mano)
   const n=cbBlock(A,b.s,b.e,o,'',0,0);b.bpm=n.bpm;b.en=n.en;b.ph=n.ph;if(!b.rpmM){b.rpm=n.rpm;if(locked(b))b.rpm=Math.min(b.rpm,Math.max(o.rmin,70))}}
+ // barra para desplazarse a los lados por la pista (debajo de la gráfica)
+ function barra(){const w=tl.clientWidth,tw=W(),full=tw<=w+1;sb.classList.toggle('full',full);if(full)return;
+  const bw=sb.clientWidth-20,th=Math.max(44,bw*w/tw),x=10+(bw-th)*tl.scrollLeft/(tw-w);sbi.style.width=th+'px';sbi.style.left=x+'px'}
+ let sbd=null;
+ const sbMover=cx=>{const r=sb.getBoundingClientRect(),bw=sb.clientWidth-20,th=sbi.offsetWidth,f=clamp((cx-r.left-10-sbd)/(bw-th),0,1);tl.scrollLeft=f*(W()-tl.clientWidth)};
+ sb.addEventListener('pointerdown',e=>{e.preventDefault();const r=sbi.getBoundingClientRect();
+  sbd=e.target===sbi?e.clientX-r.left:sbi.offsetWidth/2;sb.classList.add('arr');sb.setPointerCapture(e.pointerId);sbMover(e.clientX)});
+ sb.addEventListener('pointermove',e=>{if(sbd!=null)sbMover(e.clientX)});
+ const sbFin=()=>{sbd=null;sb.classList.remove('arr')};sb.addEventListener('pointerup',sbFin);sb.addEventListener('pointercancel',sbFin);
  function drawWave(){
+  barra();
   // la onda de la música va en su propia franja, debajo de las zonas, y se pinta con el color de la zona que le toca
   const w=tl.clientWidth,sl=Math.min(tl.scrollLeft,Math.max(0,W()-w)),H=trk.clientHeight,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=H*dpr;cv.style.width=w+'px';cv.style.left=sl+'px';const g=cv.getContext('2d');g.scale(dpr,dpr);g.translate(-sl,0);
   const y0=H-22-100,wh=96,cy=y0+wh/2;g.fillStyle='#ffffff08';g.fillRect(sl,y0,w,wh);g.fillStyle='#ffffff14';g.fillRect(sl,y0-2,w,1);
@@ -98,11 +122,11 @@ function cbEditor({A,file,blocks,opts,title}){
  function panel(){
   const b=P[sel],z=zOf(b),lk=locked(b);
   q('#cbSel').innerHTML=`<div class="k">Zona ${sel+1} de ${P.length} · ${fmt(b.s)} – ${fmt(b.e)} (${fmt(b.e-b.s)})</div>
-   <div class="zs"><button data-a="zd" ${lk||z===0?'disabled':''} aria-label="Bajar intensidad">▼</button><div class="zv" style="background:${ZC[z]}"><b>${ZN[z][0]}</b><span>${ZNAME[z]}</span></div><button data-a="zu" ${lk||z===4?'disabled':''} aria-label="Subir intensidad">▲</button></div>
-   ${lk?'<div class="note lock">'+esc(tyOf(b).n)+': va siempre en zona blanca, esfuerzo muy ligero. Su largo lo eligió el instructor al crear la clase.</div>':''}
+   <div class="zs"><button data-a="zd" ${z===0?'disabled':''} aria-label="Bajar intensidad">▼</button><div class="zv" style="background:${ZC[z]}"><b>${ZN[z][0]}</b><span>${ZNAME[z]}</span></div><button data-a="zu" ${z===4?'disabled':''} aria-label="Subir intensidad">▲</button></div>
+   ${lk?'<div class="note lock">'+esc(tyOf(b).n)+': la zona, la posición y la cadencia las eliges tú con ▲ ▼ y aquí abajo. Su largo se cambia arrastrando su corte.</div>':''}
    <div class="g2">
     <label>Técnica<select data-f="t" ${lk?'disabled':''}>${(lk?[b.t]:CB_TEC).map(t=>'<option value="'+t+'"'+(t===b.t?' selected':'')+'>'+TY[t].n+'</option>').join('')}</select></label>
-    <label>Posición<select data-f="p" ${b.t==='fin'?'disabled':''}>${[...new Set([...POS,b.p])].map(p=>'<option'+(p===b.p?' selected':'')+'>'+esc(p)+'</option>').join('')}</select></label>
+    <label>Posición<select data-f="p">${[...new Set([...POS,b.p])].map(p=>'<option'+(p===b.p?' selected':'')+'>'+esc(p)+'</option>').join('')}</select></label>
     <label>Cadencia<div class="rp"><button data-a="r-">−</button><b>${b.rpm} RPM</b><button data-a="r+">+</button></div><span class="note">Música: ${Math.round(b.bpm)} BPM · ${relTxt(b).toLowerCase()}${b.rpmM?' · <a href="#" data-a="r0" style="color:#a3ff12">usar la de la música</a>':''}</span></label>
    </div>`;
   q('[data-a=del]').disabled=lk||P.filter(x=>!locked(x)).length<2;q('[data-a=add]').disabled=false;q('[data-a=und]').disabled=!hist.length;
@@ -114,20 +138,22 @@ function cbEditor({A,file,blocks,opts,title}){
  // tocar la pista: mover la línea; arrastrar un corte: ajustarlo
  trk.addEventListener('pointerdown',e=>{
   const h=e.target.closest('.hd'),r=trk.getBoundingClientRect();
-  if(h){const i=+h.dataset.h;drag={i,antes:foto(),s0:sel};h.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(h){const i=+h.dataset.h;drag={i,antes:foto(),s0:sel,x0:e.clientX,mv:0};h.setPointerCapture(e.pointerId);e.preventDefault();return}
   // la línea verde se arrastra desde su círculo (o, con el mouse, desde cualquier punto de la pista)
-  if(e.target.closest('.ph i')||e.pointerType==='mouse'){drag={ph:1};R.classList.add('arr');trk.setPointerCapture(e.pointerId);e.preventDefault();au.currentTime=clamp(Tx(e.clientX-r.left),0,T-.05);tick();return}
-  // con el dedo: un toque mueve la línea; deslizar mueve la pista y pellizcar hace zoom (no mueven la línea)
+  if(e.target.closest('.ph i')){drag={ph:1};R.classList.add('arr');trk.setPointerCapture(e.pointerId);e.preventDefault();au.currentTime=clamp(Tx(e.clientX-r.left),0,T-.05);tick();return}
+  // tocar (o hacer clic en) una zona la elige, sin mover la línea; deslizar mueve la pista y pellizcar hace zoom
   toque={x:e.clientX,y:e.clientY,id:e.pointerId};
  });
  trk.addEventListener('pointermove',e=>{if(!drag)return;const r=trk.getBoundingClientRect();
   if(drag.ph){au.currentTime=clamp(Tx(e.clientX-r.left),0,T-.05);tick();const tr=tl.getBoundingClientRect();
    if(e.clientX>tr.right-30)tl.scrollLeft+=12;else if(e.clientX<tr.left+30)tl.scrollLeft-=12;return}
+  if(!drag.mv&&Math.abs(e.clientX-drag.x0)<6)return;drag.mv=1;
   const i=drag.i,a=P[i-1],b=P[i];
   const t=Math.round(clamp(Tx(e.clientX-r.left),a.s+10,b.e-10));a.e=t;b.s=t;
   q('.hd[data-h="'+i+'"]').style.left=X(t)+'px';const els=bks.querySelectorAll('.bk');els[i-1].style.width=(X(a.e)-X(a.s))+'px';els[i].style.left=X(b.s)+'px';els[i].style.width=(X(b.e)-X(b.s))+'px';drawWave()});
- const endDrag=()=>{if(!drag)return;if(drag.ph){drag=null;R.classList.remove('arr');selAt(au.currentTime);return}const i=drag.i,d=drag;drag=null;rehaz(P[i-1]);rehaz(P[i]);apunta(d.antes,d.s0);draw()};
- trk.addEventListener('pointerup',e=>{if(toque&&toque.id===e.pointerId&&!pz&&Math.hypot(e.clientX-toque.x,e.clientY-toque.y)<10){const r=trk.getBoundingClientRect();seek(Tx(e.clientX-r.left))}toque=null;endDrag()});
+ const endDrag=()=>{if(!drag)return;if(drag.ph){drag=null;R.classList.remove('arr');selAt(au.currentTime);return}const i=drag.i,d=drag;drag=null;if(!d.mv){const r=trk.getBoundingClientRect();sel=idxAt(P,Tx(d.x0-r.left));draw();return} // un toque sobre un corte elige la zona
+ rehaz(P[i-1]);rehaz(P[i]);apunta(d.antes,d.s0);draw()};
+ trk.addEventListener('pointerup',e=>{if(toque&&toque.id===e.pointerId&&!pz&&Math.hypot(e.clientX-toque.x,e.clientY-toque.y)<10){const r=trk.getBoundingClientRect();sel=idxAt(P,Tx(e.clientX-r.left));draw()}toque=null;endDrag()});
  trk.addEventListener('pointercancel',()=>{toque=null});trk.addEventListener('pointercancel',endDrag);
  R.addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const b=P[sel],antes=foto(),s0=sel;
   if(f==='t'){b.t=e.target.value;b.p=TY[b.t].p}else b[f]=e.target.value;apunta(antes,s0);draw()});
@@ -146,6 +172,64 @@ function cbEditor({A,file,blocks,opts,title}){
   const n=Object.assign({},base||{t:'lla',p:TY.lla.p,k:CB_ZK[1]},{s:a.e-ta,e:b.s+tb,rpmM:false});
   if(base)n.k=CB_ZK[Math.min(4,zOf(base)+1)];
   a.e=n.s;b.s=n.e;rehaz(a);rehaz(b);rehaz(n);P.splice(i,0,n);sel=i;au.currentTime=n.s;draw();
+ }
+ // «Agregar intervalos»: pregunta cuántas zonas 5 (fuerte) y cuántas zonas 2 (recuperación) y su duración,
+ // y mete ese bloque de intervalos desde la línea verde; cada cambio cae en el compás de la música.
+ function intervalos(){
+  const opt=(v,a,sel)=>a.map(x=>'<option value="'+x[0]+'"'+(x[0]===sel?' selected':'')+'>'+x[1]+'</option>').join('');
+  const segs=[[15,'15 s'],[20,'20 s'],[30,'30 s'],[40,'40 s'],[45,'45 s'],[60,'1 min'],[90,'1 min 30 s'],[120,'2 min'],[180,'3 min'],[240,'4 min']];
+  const M=document.createElement('div');M.className='ivm';
+  M.innerHTML=`<div class="card"><h3>Agregar intervalos</h3>
+   <div class="note">Se agregan desde la línea verde (${fmt(au.currentTime||0)}), alternando la zona 5 con la zona de recuperación que elijas. Lo que haya en ese tramo se reemplaza.</div>
+   <div class="g2">
+    <label><span><i class="sw" style="background:${ZC[4]}"></i>Cuántas zonas 5</span><select data-i="n5">${opt(0,Array.from({length:20},(_,i)=>[i+1,String(i+1)]),8)}</select></label>
+    <label>Cada zona 5 dura<select data-i="w">${opt(0,segs,30)}</select></label>
+    <label>Zona de recuperación<select data-i="zr">${opt(0,[[0,'Z1 · esfuerzo muy ligero'],[1,'Z2 · esfuerzo ligero'],[2,'Z3 · esfuerzo moderado']],1)}</select></label>
+    <label><span><i class="sw" data-i="zsw"></i><span data-i="zl1">Cuántas zonas 2</span></span><select data-i="n2"></select></label>
+    <label><span data-i="zl2">Cada zona 2 dura</span><select data-i="r">${opt(0,segs,30)}</select></label>
+   </div>
+   <div class="res" data-i="res"></div>
+   <div class="acts"><button data-i="no">Cancelar</button><button class="pri" data-i="ok">Agregar a la pista</button></div></div>`;
+  R.appendChild(M);
+  const g=k=>M.querySelector('[data-i='+k+']');
+  const zr=()=>+g('zr').value,zt=()=>'zona '+(zr()+1);
+  const n2Opts=()=>{const n=+g('n5').value,v=g('n2').value;g('n2').innerHTML=opt(0,[[n,n+' (termina en '+zt()+')'],[n-1,(n-1)+' (termina en zona 5)']].filter(x=>x[0]>=0),+v===n-1?n-1:n);
+   g('zl1').textContent='Cuántas '+zt().replace('zona','zonas');g('zl2').textContent='Cada '+zt()+' dura';g('zsw').style.background=ZC[zr()]};
+  const plan=()=>{
+   const n5=+g('n5').value,n2=+g('n2').value,w=+g('w').value,r=+g('r').value,tot=n5*w+n2*r;
+   // dónde puede ir: después del calentamiento y antes del final libre / vuelta a la calma
+   const wu=P.find(x=>x.t==='cal'),fz=P.find(x=>x.t==='fin'||x.t==='vca');
+   const lo=wu?wu.e:0,hi=fz?fz.s:T;let s0=clamp(au.currentTime||0,lo,hi);
+   if(s0+tot>hi)s0=Math.max(lo,hi-tot);
+   return {n5,n2,w,r,tot,s0,lo,hi,cabe:tot<=hi-lo};
+  };
+  const res=()=>{const p=plan();g('ok').disabled=!p.cabe;
+   g('res').innerHTML=p.cabe?'<b>'+fmt(p.tot)+'</b> en total · desde <b>'+fmt(p.s0)+'</b> hasta <b>'+fmt(p.s0+p.tot)+'</b>'+(p.s0!==clamp(au.currentTime||0,p.lo,p.hi)?'<br><span class="note">Se corrió un poco para que no pise el calentamiento ni el final.</span>':'')+'<br><span class="note">'+fmt(p.n5*p.w)+' en zona 5 · '+fmt(p.n2*p.r)+' en '+zt()+'</span>'
+    :'No cabe: son '+fmt(p.tot)+' y entre el calentamiento y el final hay '+fmt(p.hi-p.lo)+'. Pon menos zonas o más cortas.'};
+  n2Opts();res();
+  M.addEventListener('change',e=>{if(e.target.dataset.i==='n5'||e.target.dataset.i==='zr')n2Opts();res()});
+  M.addEventListener('click',e=>{const a=e.target.closest('[data-i]');if(!a||a.tagName==='SELECT')return;
+   if(a.dataset.i==='no'){M.remove();return}
+   if(a.dataset.i!=='ok')return;const p=plan();if(!p.cabe)return;
+   const antes=foto(),s0i=sel;
+   // los cortes caen en el compás (sin pasarse del tramo permitido)
+   const cm=t=>clamp(typeof cbCompas==='function'?cbCompas(A,t):t,p.lo,p.hi);
+   let t=cm(p.s0);const iv=[];
+   for(let i=0;i<p.n5;i++){
+    const t1=cm(t+p.w),w=Object.assign(cbBlock(A,t,t1,o,'',0,0),{t:'vo2',p:TY.vo2.p,k:CB_ZK[4]});iv.push(w);t=t1;
+    if(i<p.n2){const t2=cm(t+p.r),r=Object.assign(cbBlock(A,t,t2,o,'vo2',0,0),{t:'rec',p:TY.rec.p,k:CB_ZK[zr()]});iv.push(r);t=t2}
+   }
+   const a0=iv[0].s,a1=iv[iv.length-1].e;
+   // se recorta lo que había en ese tramo; un resto muy corto se une al bloque nuevo de al lado
+   const izq=P.filter(x=>x.s<a0).map(x=>Object.assign({},x,{e:Math.min(x.e,a0)}));
+   const der=P.filter(x=>x.e>a1).map(x=>Object.assign({},x,{s:Math.max(x.s,a1)}));
+   if(izq.length&&izq[izq.length-1].e-izq[izq.length-1].s<8&&!locked(izq[izq.length-1])){iv[0].s=izq.pop().s}
+   if(der.length&&der[0].e-der[0].s<8&&!locked(der[0])){iv[iv.length-1].e=der.shift().e}
+   if(izq.length)rehaz(izq[izq.length-1]);if(der.length)rehaz(der[0]);iv.forEach(x=>rehaz(x));
+   P=izq.concat(iv,der);sel=izq.length;au.currentTime=iv[0].s;
+   M.remove();apunta(antes,s0i);draw();
+   const x=X(iv[0].s);if(x<tl.scrollLeft||x>tl.scrollLeft+tl.clientWidth-20)tl.scrollLeft=x-40;
+  });
  }
  // zoom: con los botones, pellizcando la pista con dos dedos o con Ctrl + rueda del mouse.
  // El punto de la música que está bajo los dedos (o la línea verde) se queda en su sitio.
@@ -185,6 +269,7 @@ function cbEditor({A,file,blocks,opts,title}){
      rehaz(c);rehaz(n);P.splice(i+1,0,n);sel=i+1;draw();break}
     case'del':{if(locked(b)||P.length<2)break;const i=sel,j=i>0&&!locked(P[i-1])?i-1:i+1<P.length&&!locked(P[i+1])?i+1:-1;
      if(j<0){alert('Esta es la única zona de trabajo: súbela o bájala en lugar de quitarla.');break}const m=P[j];m.s=Math.min(m.s,b.s);m.e=Math.max(m.e,b.e);P.splice(i,1);sel=P.indexOf(m);rehaz(m);draw();break}
+    case'iv':intervalos();return;
     case'zu':b.k=CB_ZK[Math.min(4,zOf(b)+1)];draw();break;
     case'zd':b.k=CB_ZK[Math.max(0,zOf(b)-1)];draw();break;
     case'r+':b.rpm=Math.min(130,b.rpm+1);b.rpmM=1;panel();break;

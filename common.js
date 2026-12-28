@@ -7,6 +7,7 @@ const TY={
  car:{g:'Carrera',n:'Carrera de pie',c:'#ff9f43',p:'De pie (pos. 2)',k:6,cue:'De pie, cadera sobre el sillín, carga suficiente para no rebotar.'},
  esc:{g:'Escalada',n:'Escalada sentado',c:'#ff6b57',p:'Sentado',k:7,cue:'Sube carga cada 30 s, empuja con talón, hombros relajados.'},
  escp:{g:'Escalada',n:'Escalada de pie',c:'#ff3b30',p:'De pie (pos. 3)',k:8,cue:'Carga alta, manos al frente, peso sobre los pedales.'},
+ vo2:{g:'Intervalo',n:'Intervalo VO2máx',c:'#ff2d2d',p:'Sentado o de pie',k:9,cue:'Esfuerzo máximo que puedas sostener todo el intervalo (90–100 %). Respira profundo y mantén la cadencia hasta el final.'},
  spr:{g:'Sprint',n:'Sprint',c:'#ff2f92',p:'Sentado o de pie',k:6,cue:'Ataques de 15 a 20 s a máxima velocidad con carga real, recupera entre ataques.'},
  vca:{g:'Vuelta a la calma',n:'Vuelta a la calma',c:'#8d7bff',p:'Sentado',k:2,cue:'Baja carga y pulsaciones. Al terminar, estiramientos.'},
  fin:{g:'Vuelta a la calma libre',n:'Vuelta a la calma libre',c:'#f2f2f2',p:'Libre (sentado o de pie)',k:1,cue:'Final libre: sin cambios de bloque ni de posición. Pedaleo suave a tu ritmo, respira, hidrátate y estira.'}
