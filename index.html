@@ -13,118 +13,232 @@
 <link rel="stylesheet" href="fonts.css">
 <title>CYCLEBEAT · Instructores</title>
 <style>
-:root{color-scheme:dark;--acc:#a3ff12}
-*{box-sizing:border-box;min-width:0}
+:root{color-scheme:dark;--bg:#0a0a0a;--bg2:#141414;--bg3:#1c1c1c;--bg4:#262626;--ink:#f5f5f5;--mut:#9a9a9a;--mut2:#6b6b6b;--acc:#a3ff12;--accd:#a3ff1218;--line:#232323;--line2:#2f2f2f;--warn:#ffd400;--bad:#ff4d4d;--tab:64px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
-body{background:#0b0b0b;color:#f4f4f4;font:16px/1.4 Barlow,"Segoe UI",system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-.top .logo{height:40px;width:auto}
-.top span{font-size:14px;color:#a3a3a3;text-align:right}
-h2{font:400 34px/1 "Bebas Neue",sans-serif;letter-spacing:.03em;margin:6px 0 10px}
-.note{font-size:14px;color:#a3a3a3}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:0 16px calc(var(--tab) + max(16px,env(safe-area-inset-bottom)) + 12px);max-width:760px;margin:0 auto}
+body.notab{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+h1,h2,.big{font-family:"Bebas Neue",Oswald,Impact,sans-serif;font-weight:400;line-height:1;letter-spacing:.02em;margin:0}
+h1{font-size:40px}h2{font-size:34px}
+h3{font:700 12px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0}
+p{margin:0}
+.note{font-size:14px;color:var(--mut)}
 .hide{display:none!important}
-input,select{font:inherit;font-size:17px;color:#f4f4f4;background:#161616;border:1px solid #2c2c2c;border-radius:12px;min-height:50px;padding:0 12px;width:100%}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* barra superior */
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:linear-gradient(var(--bg) 80%,#0a0a0a00);margin:0 -2px}
+.top .logo{height:38px;width:auto}
+.me{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfcfcf;max-width:60%}
+.me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:34px;height:34px;border-radius:50%;background:var(--accd);border:1px solid #a3ff1250;color:var(--acc);display:grid;place-items:center;font:700 13px Barlow;flex:none}
+/* controles */
+input,select{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:12px;min-height:50px;padding:0 14px;width:100%}
+input:focus,select:focus{border-color:var(--acc);outline:none}
+select:invalid{color:var(--mut)}
 input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--acc)}
-input[type=file]{padding:12px}
-label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#cfcfcf}
-.insfix{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#cfcfcf}.insfix b{font-size:17px;color:#f4f4f4;background:#111;border:1px dashed #333;border-radius:12px;padding:12px 14px}
-.sufx{position:relative;display:block}.sufx input{width:100%;padding-right:112px}.sufx em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:700;color:#a3ff12;pointer-events:none}
-button{font:inherit;font-size:18px;font-weight:600;min-height:54px;border-radius:14px;border:1px solid #2c2c2c;background:#222;color:#f4f4f4;padding:0 16px;width:100%}
-button.pri{background:var(--acc);border-color:var(--acc);color:#0b0b0b;font-weight:700}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
+button,a.btn{font:inherit;font-size:17px;font-weight:600;min-height:52px;border-radius:14px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 16px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;cursor:pointer}
+button:active,a.btn:active{transform:scale(.985)}
+button.pri,a.btn.pri{background:var(--acc);border-color:var(--acc);color:#0a0a0a;font-weight:700}
+button.ghost{background:transparent;border-color:transparent;color:var(--mut)}
+button.sm,a.btn.sm{min-height:40px;font-size:15px;border-radius:10px;width:auto}
 button:disabled{opacity:.45}
-button.dng{background:none;border-color:#5a2323;color:#ff8a8a;font-size:16px;min-height:46px}
-.col{display:grid;gap:12px}
-.card{background:#141414;border:1px solid #262626;border-radius:16px;padding:14px;display:grid;gap:12px}
-.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#161616;border:1px solid #2c2c2c;border-radius:14px;padding:12px;cursor:pointer}
-.it b{display:block;font-size:18px}.it span{font-size:14px;color:#a3a3a3}
-.chip{font-size:13px;font-weight:600;border-radius:99px;padding:4px 10px;background:#262626;color:#cfcfcf;white-space:nowrap}
-.chip.ok{background:#1d3a0a;color:var(--acc)}.chip.wait{background:#3a2f05;color:#ffd400}.chip.loc{background:#262626}
-.bar{height:8px;background:#222;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
-#msg{min-height:20px;font-size:15px}
-.reqbox{border:1px solid #3a3a3a;border-radius:12px;padding:10px 12px;background:#141414}.reqbox .wiz{margin:8px 0 4px}
-details.wizbox{border:1px solid #2a2a2a;border-radius:12px;padding:10px 12px}details.wizbox>summary{cursor:pointer;font-weight:600}
-.wiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.wiz label.chk{flex-direction:row;align-items:center;grid-column:1/-1}.wiz .adv{grid-column:1/-1}.wiz .adv summary{cursor:pointer;color:#aaa}
-/* estudio de la clase */
-.prof{position:relative;height:120px;background:#111;border-radius:12px;overflow:hidden;cursor:pointer}
-.prof i{position:absolute;bottom:0;border-right:1px solid #0b0b0b;border-radius:4px 4px 0 0}
+button.dng{background:#1a0b0b;border-color:#5a1d1d;color:#ff8a8a}
+.col{display:grid;gap:14px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--bg4);color:#cfcfcf;white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.ok{background:#1d3a0a;color:var(--acc)}.chip.wait{background:#3a2f05;color:var(--warn)}.chip.loc{background:var(--bg4);color:#cfcfcf}
+.bar{height:8px;background:var(--bg4);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#msg{min-height:20px;font-size:15px;color:var(--acc)}
+.head{display:grid;gap:6px;margin:6px 0 2px}.head .note{font-size:15px}
+/* menú inferior, como el menú del panel */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0f0f0fee;backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px max(10px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom))}
+.tabs button{background:none;border:0;min-height:var(--tab);flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:#9a9a9a;border-radius:12px;position:relative}
+.tabs button.on{color:var(--ink)}.tabs button.on svg{color:var(--acc)}
+.tabs button.on::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
+.tabs .plus{width:44px;height:44px;border-radius:14px;background:var(--acc);color:#0a0a0a;display:grid;place-items:center}
+.tabs .plus svg{color:#0a0a0a!important}
+body.notab .tabs{display:none}
+/* mis clases */
+.hero{background:radial-gradient(120% 90% at 100% 0,#a3ff1214,transparent 60%),var(--bg2);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:12px}
+.hero .big{font-size:36px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:#cfcfcf}
+.hero .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{position:relative;height:64px;background:#0d0d0d;border-radius:10px;overflow:hidden}
+.mini i{position:absolute;bottom:0;border-right:1px solid #0d0d0d;border-radius:3px 3px 0 0}
+.lst{display:grid;gap:10px}
+.it{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:10px 12px 10px 10px;cursor:pointer}
+.it:active{background:var(--bg3)}
+.it .mini{height:46px;border-radius:8px}
+.it b{display:block;font-size:17px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it span.m{display:block;font-size:13px;color:var(--mut);margin:2px 0 6px}
+.empty{text-align:center;padding:34px 16px;border:1px dashed var(--line2);border-radius:18px;color:var(--mut)}
+.empty b{display:block;font:400 26px "Bebas Neue",sans-serif;color:var(--ink);margin-bottom:4px;letter-spacing:.03em}
+.secth{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+/* nueva clase: pasos como en el panel */
+.stepn{display:flex;align-items:center;gap:10px;font:700 12px Barlow;letter-spacing:.14em;text-transform:uppercase;color:#cfcfcf;margin-bottom:10px}
+.stepn i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--bg4);display:grid;place-items:center;font-size:12px;letter-spacing:0;color:var(--ink)}
+.stepn small{text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)}
+.drop{border:2px dashed var(--line2);border-radius:16px;padding:22px 14px;text-align:center;display:grid;gap:4px;justify-items:center;cursor:pointer;color:#cfcfcf;font-size:15px;font-weight:600}
+.drop svg{width:34px;height:34px;color:var(--acc)}
+.drop.ok{border-style:solid;border-color:#a3ff1270;background:var(--accd)}
+.drop small{font-weight:500;color:var(--mut)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.insfix{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line2);border-radius:12px;min-height:50px;padding:0 14px;font-size:17px}
+.insfix em{font-style:normal;font-weight:700;color:var(--acc);font-size:14px}
+.sufx{position:relative;display:block}.sufx input{width:100%;padding-right:118px}.sufx em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:700;color:var(--acc);pointer-events:none;font-size:14px}
+.prev{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:#cfcfcf}.prev span{display:block;font:700 11px Barlow;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2)}
+.wiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0}.wiz label.chk{flex-direction:row;align-items:center;grid-column:1/-1;color:#cfcfcf}.wiz .adv{grid-column:1/-1}.wiz .adv summary{cursor:pointer;color:#aaa}
+.wiz.req{grid-template-columns:1fr 1fr}.wiz.req label:nth-child(2){grid-column:1/-1;order:3}.wiz.req label.modo{grid-column:1/-1;order:4}
+details.wizbox{border:1px solid var(--line2);border-radius:14px;padding:12px 14px;background:var(--bg)}details.wizbox>summary{cursor:pointer;font-weight:600;color:#cfcfcf}
+.sticky{position:sticky;bottom:calc(max(10px,env(safe-area-inset-bottom)));z-index:4;display:grid;gap:8px;background:#0f0f0ff2;border:1px solid var(--line);border-radius:18px;padding:12px;backdrop-filter:blur(10px)}
+/* estudiar la clase */
+.tbar{display:flex;gap:10px;align-items:center}.tbar button{width:auto}
+.tbar .sp{flex:1}
+.prof{position:relative;height:120px;background:#0d0d0d;border-radius:14px;overflow:hidden;cursor:pointer}
+.prof i{position:absolute;bottom:0;border-right:1px solid #0d0d0d;border-radius:4px 4px 0 0}
 .prof .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff}
 .now{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.now div{background:#161616;border-radius:12px;padding:10px}.now span{font-size:12px;color:#a3a3a3;display:block;text-transform:uppercase;letter-spacing:.08em}
-.now b{font:400 30px/1 "Bebas Neue",sans-serif;letter-spacing:.02em}
-.blk{display:grid;grid-template-columns:8px 54px minmax(0,1fr);gap:10px;align-items:start;padding:10px;border-radius:12px;background:#141414;cursor:pointer}
-.blk.cur{outline:2px solid var(--acc)}
+.now div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.now span{font:700 11px Barlow;color:var(--mut);display:block;text-transform:uppercase;letter-spacing:.1em}
+.now b{font:400 30px/1.05 "Bebas Neue",sans-serif;letter-spacing:.02em}
+.blk{display:grid;grid-template-columns:6px 50px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);cursor:pointer}
+.blk.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .blk .sw{border-radius:4px;align-self:stretch}
-.blk .t{font-size:13px;color:#a3a3a3}.blk b{font-size:17px}.blk p{margin:3px 0 0;font-size:14px;color:#cfcfcf}
-audio{width:100%}
-.tbar{display:flex;gap:10px}.tbar button{min-height:46px;font-size:16px;width:auto;flex:1}
-.lock{font-size:13px;color:#a3a3a3;border-left:3px solid var(--acc);padding-left:10px}
+.blk .t{font-size:13px;color:var(--mut)}.blk b{font-size:17px}.blk p{margin:3px 0 0;font-size:14px;color:#cfcfcf}
+audio{width:100%;height:44px}
+.lock{font-size:13px;color:var(--mut);border-left:3px solid var(--acc);padding-left:10px}
+.zleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut)}.zleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+/* sala */
+.steps{display:grid;gap:10px;counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:15px;color:#dcdcdc}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--bg4);display:grid;place-items:center;font:700 13px Barlow;color:var(--ink)}
+.resume{background:linear-gradient(135deg,#a3ff1222,#a3ff1208);border:1px solid #a3ff1260;border-radius:20px;padding:18px;display:grid;gap:12px}
+.resume .big{font-size:32px}
 </style>
 </head>
 <body>
-<div class="top"><div id="logo"></div><span id="who"></span></div>
+<div class="top"><div id="logo"></div><div class="me hide" id="me"><span id="who"></span><div class="av" id="av"></div></div></div>
 
 <!-- 1. Entrar con el código del instructor -->
 <div id="vLogin" class="col hide">
- <h2>Bienvenido</h2>
- <div class="note">Escribe el código de instructor que te dieron en el estudio. Solo se pide una vez.</div>
- <input id="code" placeholder="Código (ej.: K7P2QX9M)" autocomplete="off" autocapitalize="characters">
- <button class="pri" id="enter">Entrar</button>
+ <div class="hero" style="margin-top:18px">
+  <h1>Bienvenido</h1>
+  <div class="note" style="font-size:15px">Escribe el código de instructor que te dieron en el estudio. Solo se pide una vez en este teléfono.</div>
+  <input id="code" placeholder="Código (ej.: K7P2QX9M)" autocomplete="off" autocapitalize="characters" style="font:600 20px Barlow;letter-spacing:.12em;text-transform:uppercase">
+  <button class="pri" id="enter">Entrar</button>
+ </div>
 </div>
 
 <!-- 2. Mis clases -->
 <div id="vHome" class="col hide">
- <button class="pri" id="new">+ Crear una clase nueva</button>
- <h2>Mis clases</h2>
- <div id="lst" class="col"></div>
+ <div class="head"><h1>Mis clases</h1><div class="note" id="hola"></div></div>
+ <div id="next"></div>
+ <div class="secth"><h3>Todas tus clases</h3><span class="note" id="cnt"></span></div>
+ <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
- <button id="logout" style="margin-top:18px">Salir (cambiar de código)</button>
+ <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
 </div>
 
 <!-- 3. Nueva clase -->
 <div id="vNew" class="col hide">
- <h2>Nueva clase</h2>
+ <div class="tbar"><button class="sm" id="cancel">‹ Volver</button></div>
+ <div class="head"><h1>Nueva clase</h1><div class="note">Elige la pista, ponle nombre y elige el calentamiento y el final. Lo demás lo decide el programa con la música.</div></div>
  <div class="card">
-  <label>Pista de audio de la clase (máx. 1 hora)<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"></label>
-  <div class="insfix"><span>Instructor</span><b id="insV"></b></div>
+  <div class="stepn"><i>1</i>Pista de audio</div>
+  <label class="drop" id="drop"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span id="dropT">Toca para elegir la pista</span><small id="dropS">MP3 o WAV · hasta 1 hora</small><input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"></label>
+ </div>
+ <div class="card">
+  <div class="stepn"><i>2</i>Datos de la clase</div>
+  <div class="insfix"><em>INSTRUCTOR:</em><b id="insV"></b></div>
   <label>Nombre de la clase<span class="sufx"><input id="nom" placeholder="Ej.: Montaña 45" autocomplete="off"><em>-CYCLEBEAT</em></span></label>
-  <div class="note" id="nomV"></div>
   <label>Fecha de la clase<input type="date" id="fec"></label>
-  <div class="reqbox"><b>Calentamiento y final de clase</b><div id="req"></div><div class="note">Los dos van en zona blanca (sin carga). En el final libre no hay cambios de bloque ni de posición, y las pantallas muestran el mensaje para reservar la próxima clase.</div></div>
-  <details class="wizbox"><summary>Personalizar la clase (opcional)</summary><div class="note">Si no cambias nada, el programa decide todo a partir de la música.</div><div id="wiz"></div></details>
-  <button class="pri" id="gen">Generar clase</button>
+  <div class="prev hide" id="nomVb"><span>Se guardará como</span><div id="nomV"></div></div>
+ </div>
+ <div class="card reqbox">
+  <div class="stepn"><i>3</i>Calentamiento y final <small>(obligatorio)</small></div>
+  <div id="req"></div>
+  <div class="note">Los dos van en zona blanca (sin carga). En el final libre no hay cambios de bloque ni de posición, y las pantallas muestran el mensaje para reservar la próxima clase.</div>
+ </div>
+ <div class="card">
+  <div class="stepn"><i>4</i>Personalizar <small>(opcional)</small></div>
+  <details class="wizbox"><summary>Personalizar la clase (opcional)</summary><div class="note" style="margin-top:6px">Si no cambias nada, el programa decide todo a partir de la música.</div><div id="wiz"></div></details>
+ </div>
+ <div class="sticky">
   <div class="bar hide" id="bar"><i id="barI"></i></div>
   <div id="msg" role="status"></div>
+  <button class="pri" id="gen">Generar clase</button>
  </div>
- <button id="cancel">Volver</button>
 </div>
 
 <!-- 4. Ver / estudiar una clase -->
 <div id="vCls" class="col hide">
- <div class="tbar"><button id="back">‹ Mis clases</button><button id="del" class="dng">Borrar esta clase</button></div>
- <h2 id="cT"></h2>
- <div class="note" id="cSub"></div>
+ <div class="tbar"><button class="sm" id="back">‹ Mis clases</button><span class="sp"></span><button id="del" class="sm dng">Borrar esta clase</button></div>
+ <div class="head"><h2 id="cT"></h2><div class="note" id="cSub"></div></div>
  <div id="cState" class="card"></div>
- <div class="prof" id="prof"><div class="ph" id="ph"></div></div>
- <audio id="au" controls preload="metadata"></audio>
- <div class="now">
-  <div><span>Ahora</span><b id="nTy">—</b></div>
-  <div><span>Cambio en</span><b id="nCd">—</b></div>
-  <div><span>Cadencia · carga</span><b id="nRk">—</b></div>
-  <div><span>Siguiente</span><b id="nNx">—</b></div>
+ <div class="card">
+  <div class="prof" id="prof"><div class="ph" id="ph"></div></div>
+  <div class="zleg" id="zleg"></div>
+  <audio id="au" controls preload="metadata"></audio>
+  <div class="now">
+   <div><span>Ahora</span><b id="nTy">—</b></div>
+   <div><span>Cambio en</span><b id="nCd">—</b></div>
+   <div><span>Cadencia · carga</span><b id="nRk">—</b></div>
+   <div><span>Siguiente</span><b id="nNx">—</b></div>
+  </div>
  </div>
+ <button class="pri" data-go="sala"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg>Dar la clase en la sala</button>
  <div class="lock">La planimetría queda fija. Solo se proyecta y se da la clase en la sala.</div>
- <div id="blks" class="col"></div>
+ <h3 style="margin-top:6px">Bloques de la clase</h3>
+ <div id="blks" class="col" style="gap:8px"></div>
 </div>
+
+<!-- 5. En la sala: abrir o retomar el control de la clase -->
+<div id="vSala" class="col hide">
+ <div class="head"><h1>En la sala</h1><div class="note">Desde aquí controlas la clase en la sala con tu teléfono.</div></div>
+ <div class="resume">
+  <h3 style="color:var(--acc)">¿Se te cerró la app o saliste?</h3>
+  <div class="big">Retoma tu clase</div>
+  <div class="note" style="color:#dcdcdc">La clase sigue sonando en la sala aunque cierres el teléfono. Toca el botón y vuelves al control en vivo en el mismo punto, con la pausa, los bloques y el volumen.</div>
+  <a class="btn pri" id="goSala" href="http://cyclebeat.local:8090/instructor" rel="noopener">Retomar la clase en la sala</a>
+  <a class="btn" id="goHot" href="http://192.168.137.1:8090/instructor" rel="noopener">Retomar con la red CYCLEBEAT-SALA</a>
+ </div>
+ <div class="card">
+  <h3>Para empezar una clase</h3>
+  <ol class="steps">
+   <li><span>Conéctate al <b>wifi del estudio</b>. Si no hay, a la red <b>CYCLEBEAT-SALA</b>.</span></li>
+   <li><span>Toca <b>Abrir el control de la sala</b>, o escanea el código QR de la pantalla de espera.</span></li>
+   <li><span>Carga tu clase y pulsa <b>Iniciar clase</b>.</span></li>
+  </ol>
+  <a class="btn pri" href="http://cyclebeat.local:8090/instructor" rel="noopener">Abrir el control de la sala</a>
+  <div class="note">El botón de la red CYCLEBEAT-SALA solo funciona conectado a esa red. Si ninguno abre, escanea el QR de la pantalla.</div>
+ </div>
+</div>
+
+<nav class="tabs" id="tabs">
+ <button data-go="home"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Mis clases</button>
+ <button id="new"><span class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Nueva</button>
+ <button data-go="sala"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg>En la sala</button>
+</nav>
 
 <script src="common.js"></script>
 <script src="analisis.js"></script>
+<script src="editor.js"></script>
 <script src="nube.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 $('logo').innerHTML=logo();
-const views=['vLogin','vHome','vNew','vCls'];
-const show=v=>{views.forEach(x=>$(x).classList.toggle('hide',x!==v));scrollTo(0,0)};
+const views=['vLogin','vHome','vNew','vCls','vSala'];
+const TAB={vHome:'home',vCls:'home',vNew:'nuevo',vSala:'sala'};
+const show=v=>{views.forEach(x=>$(x).classList.toggle('hide',x!==v));document.body.classList.toggle('notab',v==='vLogin'||v==='vNew');
+ document.querySelectorAll('#tabs [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===TAB[v]));scrollTo(0,0)};
+const ini=n=>String(n||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+const miniH=(P,T)=>P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/T*100)+'%;height:'+(b.k*9+8)+'%;background:'+colOf(b)+'"></i>').join('');
+const fechaTx=f=>{if(!f)return'';const d=new Date(f+'T12:00'),h=new Date();h.setHours(12,0,0,0);const n=Math.round((d-h)/864e5);
+ return n===0?'Hoy':n===1?'Mañana':n===-1?'Ayer':d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'})};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const v=g.dataset.go;
+ if(v==='home'){$('au').pause();C=null;home()}else if(v==='new')$('new').click();else if(v==='sala'){show('vSala')}});
 const localDate=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 const msg=t=>{$('msg').textContent=t};
@@ -150,12 +264,18 @@ $('logout').onclick=()=>{if(confirm('¿Salir? Tus clases siguen guardadas en est
 /* ---------- Mis clases ---------- */
 const CHIP={local:['loc','Sin enviar'],subiendo:['wait','Enviando…'],enviada:['wait','En la nube · esperando la sala'],recibida:['ok','En la sala ✓']};
 async function home(){
- const y=yo();$('who').textContent=y?y.nombre:'';show('vHome');
+ const y=yo();$('who').textContent=y?y.nombre:'';$('av').textContent=ini(y&&y.nombre);$('me').classList.toggle('hide',!y);$('hola').textContent=y?'Hola, '+y.nombre.split(' ')[0]+'. Crea, estudia y da tus clases.':'';show('vHome');
  const l=(await todas()).filter(r=>!y||r.code===y.code).sort((a,b)=>String(b.fec).localeCompare(String(a.fec))||String(b.creado).localeCompare(String(a.creado)));
- $('lst').innerHTML=l.length?l.map(r=>{const c=CHIP[r.estado]||CHIP.local;return '<div class="it" data-id="'+esc(r.id)+'"><div><b>'+esc(r.nom)+'</b><span>'+esc(r.fec)+' · '+fmt(r.clase.T)+' · '+r.clase.blocks.length+' bloques</span></div><span class="chip '+c[0]+'">'+c[1]+'</span></div>'}).join(''):'<div class="note">Todavía no tienes clases. Crea la primera.</div>';
+ const hoy=localDate(),prox=l.filter(r=>String(r.fec)>=hoy).sort((a,b)=>String(a.fec).localeCompare(String(b.fec)))[0];
+ $('cnt').textContent=l.length?l.length+(l.length>1?' clases':' clase'):'';
+ if(prox){const c=CHIP[prox.estado]||CHIP.local,z=[0,0,0,0,0];prox.clase.blocks.forEach(b=>z[zone(b.k)]+=b.e-b.s);
+  $('next').innerHTML='<div class="hero"><h3 style="color:var(--acc)">Tu próxima clase · '+esc(fechaTx(prox.fec))+'</h3><div class="big">'+esc(prox.nom)+'</div><div class="meta"><span>'+fmt(prox.clase.T)+'</span><span>'+prox.clase.blocks.length+' bloques</span><span>'+Math.round((z[3]+z[4])/60)+' min en Z4–Z5</span><span class="chip '+c[0]+'">'+c[1]+'</span></div><div class="mini">'+miniH(prox.clase.blocks,prox.clase.T)+'</div><div class="acts"><button data-open="'+esc(prox.id)+'">Estudiar</button><button class="pri" data-go="sala">Ir a la sala</button></div></div>'}
+ else $('next').innerHTML='<div class="hero"><h3 style="color:var(--acc)">Empieza aquí</h3><div class="big">Crea tu próxima clase</div><div class="note">Elige tu pista y el programa arma la planimetría a partir de la música.</div><button class="pri" data-go="new">Nueva clase</button></div>';
+ $('lst').innerHTML=l.length?l.map(r=>{const c=CHIP[r.estado]||CHIP.local;return '<div class="it" data-id="'+esc(r.id)+'"><div class="mini">'+miniH(r.clase.blocks,r.clase.T)+'</div><div><b>'+esc(r.nom)+'</b><span class="m">'+esc(fechaTx(r.fec))+' · '+fmt(r.clase.T)+' · '+r.clase.blocks.length+' bloques</span><span class="chip '+c[0]+'">'+c[1]+'</span></div></div>'}).join(''):'<div class="empty"><b>Todavía no tienes clases</b>Crea la primera con «Nueva».</div>';
  revisar(l);
 }
 $('lst').onclick=e=>{const it=e.target.closest('[data-id]');if(it)abrir(it.dataset.id)};
+$('next').onclick=e=>{const o=e.target.closest('[data-open]');if(o)abrir(o.dataset.open)};
 // pregunta a la nube si la laptop ya recibió las clases enviadas, y continúa las subidas cortadas
 let revisando=false;
 async function revisar(l){
@@ -169,20 +289,23 @@ async function revisar(l){
 }
 
 /* ---------- Nueva clase ---------- */
-const nomPrev=()=>{const n=nomBase($('nom').value);$('nomV').textContent=n?'Se guardará como: '+nomFmt(n):''};
+const nomPrev=()=>{const n=nomBase($('nom').value),y=yo();$('nomV').textContent=n?insFmt((y||{}).nombre)+' · '+nomFmt(n):'';$('nomVb').classList.toggle('hide',!n)};
+const dzUI=()=>{const f=$('file').files[0];$('drop').classList.toggle('ok',!!f);$('dropT').textContent=f?f.name:'Toca para elegir la pista';$('dropS').textContent=f?(f.size/1048576).toFixed(1).replace('.',',')+' MB · toca para cambiarla':'MP3 o WAV · hasta 1 hora'};
 $('nom').oninput=nomPrev;
-$('new').onclick=()=>{$('wiz').innerHTML=cbWizHTML('w_');$('req').innerHTML=cbReqHTML('w_');$('insV').textContent=insFmt((yo()||{}).nombre);const d=new Date();d.setDate(d.getDate()+1);$('fec').value=localDate(d);$('nom').value='';$('file').value='';nomPrev();msg('');show('vNew')};
+$('new').onclick=()=>{$('wiz').innerHTML=cbWizHTML('w_');$('req').innerHTML=cbReqHTML('w_');$('insV').textContent=insBase(insFmt((yo()||{}).nombre));const d=new Date();d.setDate(d.getDate()+1);$('fec').value=localDate(d);$('nom').value='';$('file').value='';dzUI();nomPrev();msg('');show('vNew')};
 $('cancel').onclick=home;
-$('file').onchange=()=>{const f=$('file').files[0];if(f&&!$('nom').value)$('nom').value=f.name.replace(/\.[^.]+$/,'');nomPrev()};
+$('file').onchange=()=>{dzUI();const f=$('file').files[0];if(f&&!$('nom').value)$('nom').value=f.name.replace(/\.[^.]+$/,'');nomPrev()};
 $('gen').onclick=async()=>{
  const f=$('file').files[0],nom=nomBase($('nom').value),y=yo();
  if(!f){msg('Elige la pista de audio.');return}
  if(!nom){msg('Escribe el nombre de la clase.');return}
- {const fa=cbReqFalta('w_');if(fa){msg(fa);document.getElementById(fa.includes('calentamiento')?'w_wu':'w_fin').focus();return}}
+ {const fa=cbReqFalta('w_');if(fa){msg(fa);document.getElementById(fa.includes('calentamiento')?'w_wu':fa.includes('final')?'w_fin':'w_modo').focus();return}}
  $('gen').disabled=true;vivo(true); // en el mismo toque, para que el teléfono lo permita
  try{
   const O=cbWizRead('w_'),A=await cbAnalyze(f,{msg,prog});
-  const blocks=cbBuild(A,O);
+  msg('Arma las zonas en la línea de tiempo…');prog(null);
+  const blocks=await cbEditor({A,file:f,blocks:O.modo==='mano'?cbManual(A,O):cbBuild(A,O),opts:O,title:nomFmt(nom)});
+  if(!blocks){msg('No se guardó la clase. Puedes volver a pulsar «Generar clase».');vivo(false);return}
   const ext=((f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1]).toLowerCase();
   const id=(slug(y.nombre)+'-'+slug(nom)+'-'+$('fec').value).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
   const clase={id,ins:insFmt(y.nombre),nom:nomFmt(nom),fec:$('fec').value,file:f.name,src:'telefono',upd:new Date().toISOString(),T:A.T,bpm:A.bpm,en:A.en,gp:A.gp,on:cbPackOn(A.on),set:{o:O,warn:10},blocks};
@@ -264,6 +387,7 @@ async function abrir(id){
  $('prof').querySelectorAll('i').forEach(x=>x.remove());
  $('prof').insertAdjacentHTML('afterbegin',P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/T*100)+'%;height:'+(b.k*9+6)+'%;background:'+colOf(b)+'"></i>').join(''));
  $('blks').innerHTML=P.map((b,i)=>{const z=zone(b.k);return '<div class="blk" data-i="'+i+'"><span class="sw" style="background:'+colOf(b)+'"></span><div class="t">'+fmt(b.s)+'<br>'+fmt(b.e-b.s)+'</div><div><b>'+esc(tyOf(b).n)+'</b> <span style="color:'+ZC[z]+'">'+ZN[z][0]+'</span><div class="t">'+b.rpm+' RPM · '+cargaFrase(b.k)+' · '+esc(b.p)+'</div><p>'+esc(cueTxt(b))+'</p></div></div>'}).join('');
+ $('zleg').innerHTML=ZC.map((c,i)=>'<span><i style="background:'+c+'"></i>'+ZN[i][0]+' '+ZNAME[i]+'</span>').join('');
  show('vCls');pinta();
 }
 function estadoUI(err){

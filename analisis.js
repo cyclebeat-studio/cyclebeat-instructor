@@ -6,7 +6,7 @@ const cbTick=()=>new Promise(r=>setTimeout(r,0));
 
 /* ---------- Respuestas del asistente (por defecto: el programa decide todo) ---------- */
 // wu: minutos de calentamiento · fin: minutos del final de clase libre (0 = sin final libre). Al crear una clase las dos son obligatorias.
-const CB_DEF={tipo:'auto',lv:0,zmax:5,rmin:60,rmax:110,wu:5,cd:4,fin:0,finTipo:'libre',mn:45,canc:true,spr:1,escl:false,
+const CB_DEF={tipo:'auto',lv:0,zmax:5,rmin:60,rmax:110,wu:5,cd:4,fin:0,finTipo:'libre',modo:'',mn:45,canc:true,spr:1,escl:false,
  // reglas avanzadas
  escRpm:80,carRpm:95,altaE:.66,sprE:.74,cambioBpm:3.5,maxB:180};
 const CB_TIPOS={auto:'Que decida el programa',resistencia:'Resistencia (más escaladas)',ritmo:'Ritmo (más llanos y carrera)',hiit:'Intervalos / HIIT (sprints y recuperaciones)',mixta:'Mixta'};
@@ -26,12 +26,14 @@ function cbReqHTML(p,o){
  '<label>Tiempo de calentamiento'+sel('wu',[1,2,3,4,5,6,7,8,9,10],oo?oo.wu:null)+'</label>'+
  '<label>Tipo de final de clase<select id="'+p+'finTipo">'+Object.entries(CB_FIN_TIPOS).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select></label>'+
  '<label>Tiempo de final de clase'+sel('fin',[1,2,3,4,5],oo&&oo.fin?oo.fin:null)+'</label>'+
+ '<label class="modo">Cómo armar las zonas<select id="'+p+'modo" required><option value="">Elige…</option><option value="programa"'+(oo&&oo.modo==='programa'?' selected':'')+'>Con el programa (y lo ajusto)</option><option value="mano"'+(oo&&oo.modo==='mano'?' selected':'')+'>A mano, desde cero</option></select></label>'+
  '</div>';
 }
 // Devuelve el texto del aviso si falta contestar alguna pregunta obligatoria; '' si está todo.
 function cbReqFalta(p){const g=id=>document.getElementById(p+id);
  if(!g('wu')||!g('wu').value)return 'Elige el tiempo de calentamiento.';
  if(!g('fin')||!g('fin').value)return 'Elige el tiempo de final de clase.';
+ if(g('modo')&&!g('modo').value)return 'Elige cómo armar las zonas: con el programa o a mano.';
  return ''}
 // Formulario del asistente; p = prefijo de los id para poder usarlo dos veces en la misma página.
 function cbWizHTML(p,o){
@@ -63,7 +65,7 @@ function cbWizRead(p){
  return cbOpts(o);
 }
 // Resumen en palabras de las respuestas (para mostrar en la clase creada)
-function cbOptsTxt(o){o=cbOpts(o);return [CB_TIPOS[o.tipo],['Principiante','Intermedio','Avanzado'][o.lv+1],'hasta Z'+o.zmax,o.rmin+'–'+o.rmax+' RPM','sprints: '+['ninguno','pocos','muchos'][o.spr],'calentamiento '+o.wu+' min'].concat(o.fin?['final libre '+o.fin+' min']:[]).join(' · ')}
+function cbOptsTxt(o){o=cbOpts(o);return [CB_TIPOS[o.tipo],['Principiante','Intermedio','Avanzado'][o.lv+1],'hasta Z'+o.zmax,o.rmin+'–'+o.rmax+' RPM','sprints: '+['ninguno','pocos','muchos'][o.spr],'calentamiento '+o.wu+' min'].concat(o.fin?['final libre '+o.fin+' min']:[]).concat(o.modo==='mano'?['zonas armadas a mano']:o.modo==='programa'?['zonas revisadas en la línea de tiempo']:[]).join(' · ')}
 
 /* ---------- Análisis de audio ---------- */
 // file: Blob/File. ui: {msg(t), prog(f|null)}
@@ -175,6 +177,8 @@ function cbBuild(A,opts){
  const {segs,wu,cd}=cbSegment(A,o);let prev='';
  let P=segs.map(x=>{const b=cbBlock(A,x.s,x.e,o,prev,wu,cd);prev=b.t;return b});
  if(o.escl)for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(a.t.startsWith('esc')&&b.t.startsWith('esc')&&b.e-a.s<=Math.max(o.maxB,300)){a.e=b.e;a.k=Math.max(a.k,b.k);if(b.t==='escp'){a.t='escp';a.p=TY.escp.p}P.splice(i+1,1);i--}}
+ // el calentamiento (y la vuelta a la calma) van en un solo bloque
+ for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(a.t===b.t&&(a.t==='cal'||a.t==='vca')){a.e=b.e;P.splice(i+1,1);i--}}
  // Final de clase libre: los últimos minutos son un solo bloque, sin cambios de bloque ni de posición
  if(o.fin){
   const T=A.T,Tf=Math.max(T*.5,Math.round(T-o.fin*60));
