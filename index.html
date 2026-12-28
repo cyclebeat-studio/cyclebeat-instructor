@@ -146,7 +146,7 @@ audio{width:100%;height:44px}
  <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
- <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 33</div>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 34</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -315,6 +315,8 @@ async function revisar(l){
   if(r.estado!=='enviada'&&r.estado!=='recibida')continue;
   if(r.nomNube){try{await ajustesNube(r);delete r.nomNube;await guardar(r)}catch(e){}}
   const d=await fbEstado(r.id);
+  // planimetría editada en la laptop de la sala (solo si es más nueva que la última edición de este teléfono)
+  if(d&&typeof d.blocks==='string'&&d.bupd&&d.bupd>(r.bupd||'')){try{const B=JSON.parse(d.blocks);if(Array.isArray(B)&&B.length){r.clase.blocks=B;r.bupd=d.bupd;await guardar(r);if(C&&C.id===r.id){C=r;if($('au').paused)abrir(r.id)}else if(!$('vHome').classList.contains('hide'))home()}}catch(e){}}
   // nombre cambiado en la laptop de la sala: también cambia aquí (salvo que el cambio de este teléfono todavía no llegue)
   if(d&&d.nom){if(r.nomPend){if(d.nom===r.nomPend){delete r.nomPend;await guardar(r)}}
    else if(d.nom!==r.nom){r.nom=d.nom;r.clase.nom=d.nom;await guardar(r);if(C&&C.id===r.id){C=r;$('cT').textContent=r.nom}else if(!$('vHome').classList.contains('hide'))home()}}
@@ -591,7 +593,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{recargar=true;prueba()});
  setInterval(prueba,5000);
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('vHome').classList.contains('hide'))home()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(!$('vHome').classList.contains('hide'))home();else revisarTodas()});
+// también con una clase abierta: así le llegan los cambios hechos en la laptop (nombre, planimetría) sin volver a «Mis clases»
+async function revisarTodas(){const y=yo();if(!y||document.getElementById('cbEd'))return;revisar((await todas()).filter(r=>r.id!==BORR&&r.code===y.code))}
+setInterval(()=>{if(document.visibilityState==='visible')revisarTodas()},30000);
 addEventListener('online',()=>{if(!$('vHome').classList.contains('hide'))home()});
 }
 </script>
