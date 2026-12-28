@@ -63,7 +63,7 @@ async function fbSubir(r,paq,onProg,guardar){
  let k=0;const una=async()=>{while(k<pend.length){if(CANCEL.has(r.id))throw new Error('cancelada');const i=pend[k++];
   const parte=paq.bytes.subarray(i*PARTE,Math.min(paq.bytes.length,(i+1)*PARTE));
   for(let t=0;;t++){try{await fbReq('/buzon/'+r.id+'/partes/p'+String(i).padStart(4,'0'),{method:'PATCH',body:JSON.stringify(toFS({d:parte}))});break}
-   catch(e){if(t>=7||e.status===403)throw e;await new Promise(z=>setTimeout(z,Math.min(10000,1500*(t+1))))}}
+   catch(e){if(t>=7||e.status===403||CANCEL.has(r.id))throw e;await new Promise(z=>setTimeout(z,Math.min(10000,1500*(t+1))));if(CANCEL.has(r.id))throw new Error('cancelada')}}
   hechas.add(i);r.subida.hechas=[...hechas];await guardar(r);onProg&&onProg(hechas.size/n,hechas.size*PARTE,paq.bytes.length)}};
  await Promise.all(Array.from({length:HILOS},una));
  if(CANCEL.has(r.id))throw new Error('cancelada');

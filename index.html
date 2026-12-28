@@ -140,12 +140,13 @@ audio{width:100%;height:44px}
 <!-- 2. Mis clases -->
 <div id="vHome" class="col hide">
  <div class="head"><h1>Mis clases</h1><div class="note" id="hola"></div></div>
+ <div id="borr"></div>
  <div id="next"></div>
  <div class="secth"><h3>Todas tus clases</h3><span class="note" id="cnt"></span></div>
  <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
- <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 31</div>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 32</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -290,8 +291,11 @@ $('logout').onclick=()=>{if(confirm('¿Salir? Tus clases siguen guardadas en est
 const CHIP={local:['loc','Sin enviar'],subiendo:['wait','Enviando…'],enviada:['wait','En la nube · esperando la sala'],recibida:['ok','En la sala ✓']};
 async function home(){
  const y=yo();$('who').textContent=y?y.nombre:'';$('av').textContent=ini(y&&y.nombre);$('me').classList.toggle('hide',!y);$('hola').textContent=y?'Hola, '+y.nombre.split(' ')[0]+'. Crea, estudia y da tus clases.':'';show('vHome');
- const l=(await todas()).filter(r=>!y||r.code===y.code).sort((a,b)=>String(b.fec).localeCompare(String(a.fec))||String(b.creado).localeCompare(String(a.creado)));
+ const l=(await todas()).filter(r=>r.id!==BORR&&(!y||r.code===y.code)).sort((a,b)=>String(b.fec).localeCompare(String(a.fec))||String(b.creado).localeCompare(String(a.creado)));
  const hoy=localDate(),prox=l.filter(r=>String(r.fec)>=hoy).sort((a,b)=>String(a.fec).localeCompare(String(b.fec)))[0];
+ const bo=await borrador();
+ $('borr').innerHTML=bo?'<div class="resume"><h3 style="color:var(--acc)">Tienes una clase a medio armar</h3><div class="big">'+esc(nomFmt(bo.nom))+'</div><div class="note" style="color:#dcdcdc">Te saliste mientras armabas sus zonas. Retómala donde la dejaste: '+bo.blocks.length+' zonas · '+fmt(bo.t||0)+' de '+fmt(bo.A.T)+' · '+new Date(bo.upd).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</div><button class="btn pri" id="retoma">Retomar donde estaba</button><button class="btn ghost" id="descarta">Descartar</button></div>':'';
+ if(bo){$('retoma').onclick=retomar;$('descarta').onclick=async()=>{if(confirm('¿Descartar «'+nomFmt(bo.nom)+'»? Se pierde lo que armaste.')){await tx('readwrite',s=>s.delete(BORR));home()}}}
  $('cnt').textContent=l.length?l.length+(l.length>1?' clases':' clase'):'';
  if(prox){const c=CHIP[prox.estado]||CHIP.local,z=[0,0,0,0,0];prox.clase.blocks.forEach(b=>z[zone(b.k)]+=b.e-b.s);
   $('next').innerHTML='<div class="hero"><h3 style="color:var(--acc)">Tu próxima clase · '+esc(fechaTx(prox.fec))+'</h3><div class="big">'+esc(prox.nom)+'</div><div class="meta"><span>'+fmt(prox.clase.T)+'</span><span>'+prox.clase.blocks.length+' bloques</span><span>'+Math.round((z[3]+z[4])/60)+' min en Z4–Z5</span><span class="chip '+c[0]+'">'+c[1]+'</span></div><div class="mini">'+miniH(prox.clase.blocks,prox.clase.T)+'</div><div class="acts"><button data-open="'+esc(prox.id)+'">Estudiar</button><button class="pri" data-go="sala">Ir a la sala</button></div></div>'}
@@ -306,7 +310,8 @@ let revisando=false;
 async function revisar(l){
  if(revisando)return;revisando=true;let quitadas=0;
  try{for(const r of l){
-  if(r.estado==='subiendo'||r.estado==='local'){enviar(r,true);continue}
+  if(r.estado==='subiendo'||r.estado==='local'){if(!CANCEL.has(r.id))enviar(r,true);continue}
+  if(r.metaPend){await asegurarMeta(r,r.metaPend);continue}
   if(r.estado!=='enviada'&&r.estado!=='recibida')continue;
   const d=await fbEstado(r.id);
   // la borraron en la laptop de la sala: también desaparece de este teléfono
@@ -332,17 +337,31 @@ $('gen').onclick=async()=>{
  try{
   const O=cbWizRead('w_'),A=await cbAnalyze(f,{msg,prog});
   msg('Arma las zonas en la línea de tiempo…');prog(null);
-  const blocks=await cbEditor({A,file:f,blocks:O.modo==='mano'?cbManual(A,O):cbBuild(A,O),opts:O,title:nomFmt(nom)});
-  if(!blocks){msg('No se guardó la clase. Puedes volver a pulsar «Generar clase».');vivo(false);return}
-  const ext=((f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1]).toLowerCase();
-  const id=(slug(y.nombre)+'-'+slug(nom)+'-'+$('fec').value).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
-  const clase={id,ins:insFmt(y.nombre),nom:nomFmt(nom),fec:$('fec').value,file:f.name,src:'telefono',upd:new Date().toISOString(),T:A.T,bpm:A.bpm,en:A.en,gp:A.gp,on:cbPackOn(A.on),set:{o:O,warn:10},blocks};
-  const r={id,code:y.code,ins:clase.ins,nom:clase.nom,fec:clase.fec,file:f.name,ext,creado:clase.upd,estado:'local',clase,audio:f};
-  await guardar(r);prog(null);msg('');
-  abrir(id);enviar(r); // se envía de fondo mientras el instructor ya ve su clase
+  await armar({code:y.code,A,O,file:f,nom,fec:$('fec').value,blocks:O.modo==='mano'?cbManual(A,O):cbBuild(A,O)});
  }catch(e){msg(e.message);prog(null);vivo(false)}
  finally{$('gen').disabled=false}
 };
+/* Clase a medio armar: mientras el instructor trabaja en la línea de tiempo, el avance se guarda en el teléfono.
+   Si sale de la app o se le cierra, al volver le aparece «Retomar» y sigue donde estaba (zonas, cambios y punto de la pista). */
+const BORR='_borrador';
+const borrador=async()=>{const b=await una(BORR);const y=yo();return b&&y&&b.code===y.code?b:null};
+async function armar(d){
+ const y=yo(),b=Object.assign({id:BORR,upd:new Date().toISOString()},d);
+ await guardar(b).catch(()=>{});
+ let pend=null;
+ const blocks=await cbEditor({A:d.A,file:d.file,blocks:d.blocks,opts:d.O,title:nomFmt(d.nom),t0:d.t,sel0:d.sel,
+  alCambiar:e=>{Object.assign(b,e,{upd:new Date().toISOString()});clearTimeout(pend);pend=setTimeout(()=>guardar(b).catch(()=>{}),150)}});
+ clearTimeout(pend);
+ if(!blocks){await tx('readwrite',s=>s.delete(BORR));msg('No se guardó la clase. Puedes volver a pulsar «Generar clase».');vivo(false);if($('vNew').classList.contains('hide'))home();return}
+ const {A,O,file:f,nom,fec}=d;
+ const ext=((f.name.match(/\.([a-z0-9]+)$/i)||[,'mp3'])[1]).toLowerCase();
+ const id=(slug(y.nombre)+'-'+slug(nom)+'-'+fec).replace(/-+/g,'-')+'-'+Math.random().toString(36).slice(2,8);
+ const clase={id,ins:insFmt(y.nombre),nom:nomFmt(nom),fec,file:f.name,src:'telefono',upd:new Date().toISOString(),T:A.T,bpm:A.bpm,en:A.en,gp:A.gp,on:cbPackOn(A.on),set:{o:O,warn:10},blocks};
+ const r={id,code:y.code,ins:clase.ins,nom:clase.nom,fec:clase.fec,file:f.name,ext,creado:clase.upd,estado:'local',clase,audio:f};
+ await guardar(r);await tx('readwrite',s=>s.delete(BORR));prog(null);msg('');
+ abrir(id);enviar(r); // se envía de fondo mientras el instructor ya ve su clase
+}
+async function retomar(){const b=await borrador();if(!b)return home();vivo(true);try{await armar(b)}catch(e){alert(e.message);home()}}
 // Envía la clase a la nube (o continúa el envío) de fondo. Si no hay internet queda guardada y se reintenta luego.
 const enviando={};let lock=null;
 // Borrar una clase del teléfono (y cortar su envío si estaba subiendo)
@@ -404,6 +423,40 @@ async function enviar(r,quieto){
 }
 addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&Object.keys(enviando).length&&'wakeLock' in navigator)try{lock=await navigator.wakeLock.request('screen')}catch(e){}});
 
+/* ---------- Pasar la clase directo a la laptop por el wifi de la sala ----------
+   La app (internet, https) no puede hablar directo con la laptop (wifi local, http). Por eso abre una ventana de la
+   laptop (/recibir) y le entrega la clase con postMessage; esa ventana la sube a la laptop. El envío por internet
+   sigue de respaldo: si esto no funciona, la clase llega igual por la nube. */
+const wifiEst={};
+function wifiPon(id,o){wifiEst[id]=o;if(C&&C.id===id)estadoUI()}
+async function asegurarMeta(r,paq){ // la clase queda registrada en la nube (para compartirla y para saber si se borra en la sala)
+ try{const s=await fbToken();await fbReq('/buzon?documentId='+r.id,{method:'POST',body:JSON.stringify(toFS({code:r.code,uid:s.uid,estado:'subiendo',ins:r.ins,nom:r.nom,fec:r.fec,file:r.file,ext:r.ext,size:paq?(paq.size||(paq.bytes?paq.bytes.length:0)):0,sha:paq?paq.sha:'',partes:0,directa:true,creado:new Date().toISOString()}))});delete r.metaPend}
+ catch(e){if(e.status===409)delete r.metaPend;else r.metaPend={size:paq?(paq.size||(paq.bytes?paq.bytes.length:0)):0,sha:paq?paq.sha:''}}
+ await guardar(r);
+}
+function directo(r){
+ const y=yo(),s=SALA(),ip=s.ips?s.ips.split(',')[0]:'cyclebeat.local',port=s.port||8090;
+ // la ventana se abre en el mismo toque (si no, el teléfono la bloquea)
+ const w=window.open('http://'+ip+':'+port+'/recibir','cbRecibir');
+ if(!w){wifiPon(r.id,{tx:'El teléfono no dejó abrir la ventana de la sala. Vuelve a tocar el botón.',bad:1});return}
+ wifiPon(r.id,{on:1,tx:'Conectando con la laptop ('+ip+')…'});
+ let paq=null,listo=false,fin=false;
+ const prep=fbPaquete(JSON.stringify(r.clase),r.audio).then(p=>{paq=p}).catch(e=>{acaba({tx:'No se pudo preparar la clase: '+e.message,bad:1})});
+ const acaba=o=>{if(fin)return;fin=true;removeEventListener('message',oye);clearTimeout(tm);wifiPon(r.id,o)};
+ const tm=setTimeout(()=>{if(!listo){try{w.close()}catch(e){}acaba({tx:'No se pudo conectar con la laptop. Revisa que estés en el wifi del estudio (no en datos móviles) y que CYCLEBEAT esté abierto. La clase se sigue enviando por internet.',bad:1})}},15000);
+ const oye=async e=>{if(e.source!==w)return;const d=e.data||{};if(d.cb!=='recibir')return;
+  if(d.listo&&!listo){listo=true;clearTimeout(tm);wifiPon(r.id,{on:1,tx:'Conectado. Preparando la clase…'});await prep;if(fin||!paq)return;
+   const b=paq.bytes.slice().buffer;w.postMessage({cb:'clase',code:y.code,id:r.id,ext:r.ext,sha:paq.sha,nom:r.nom,paq:b},e.origin,[b]);wifiPon(r.id,{on:1,tx:'Pasando la clase a la sala…'})}
+  else if(d.prog!=null)wifiPon(r.id,{on:1,tx:'Pasando la clase a la sala: '+Math.round(d.prog*100)+' %'});
+  else if(d.ok){
+   // ya está en la sala: se corta el envío por internet y se registra en la nube
+   CANCEL.add(r.id);const en=enviando[r.id];if(en&&en.w){en.w.terminate();en.ko&&en.ko(new Error('cancelada'))}
+   localStorage.removeItem('cb_sub_'+r.id);delete r.subida;r.estado='recibida';r.directa=true;await guardar(r);
+   if(C&&C.id===r.id)C=r;acaba({tx:'¡Listo! La clase ya está en la sala.',ok:1});asegurarMeta(r,paq)}
+  else if(d.error)acaba({tx:'No se pudo pasar: '+d.error+'. La clase se sigue enviando por internet.',bad:1})};
+ addEventListener('message',oye);
+}
+
 /* ---------- Estudiar una clase ---------- */
 let C=null,url=null,curI=-1;
 async function abrir(id){
@@ -419,11 +472,15 @@ async function abrir(id){
  show('vCls');pinta();shPinta();
 }
 function estadoUI(err){
- if(!C)return;const r=C,e=enviando[r.id],c=e?CHIP.subiendo:(CHIP[r.estado]||CHIP.local);
+ if(!C)return;const r=C,e=r.estado==='recibida'?null:enviando[r.id],c=e?CHIP.subiendo:(CHIP[r.estado]||CHIP.local);
  $('cState').innerHTML='<div><span class="chip '+c[0]+'">'+c[1]+'</span></div>'+
   (e?'<div class="bar"><i style="width:'+Math.round(e.f*100)+'%"></i></div><div class="note">'+esc(e.tx)+'<br>Puedes estudiar la clase o cambiar a otra app mientras tanto; solo no la cierres del todo.</div>':
-  '<div class="note">'+(err?esc(err):r.estado==='recibida'?'Ya está en la sala, lista para montarla.':r.estado==='enviada'?'Ya está en la nube. La sala la descargará sola cuando el programa esté abierto.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':''));
+  '<div class="note">'+(err?esc(err):r.estado==='recibida'?'Ya está en la sala, lista para montarla.':r.estado==='enviada'?'Ya está en la nube. La sala la descargará sola cuando el programa esté abierto.':'Todavía no se envió. Se enviará sola cuando tengas internet.')+'</div>'+(r.estado==='local'||r.estado==='subiendo'?'<button class="pri" id="retry">Enviar ahora</button>':''))+
+  (r.estado!=='recibida'?'<button id="wifi"'+(wifiEst[r.id]&&wifiEst[r.id].on?' disabled':'')+'><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg>Pasar directo a la sala (mismo wifi)</button>'+
+   (wifiEst[r.id]?'':'<div class="note">Si estás en el estudio, conectado a su wifi, la clase pasa a la laptop en segundos, sin esperar a internet.</div>'):'')+
+  (wifiEst[r.id]?'<div class="note" style="color:'+(wifiEst[r.id].bad?'var(--bad,#ff6b6b)':wifiEst[r.id].ok?'var(--acc)':'')+'">'+esc(wifiEst[r.id].tx)+'</div>':'');
  if($('retry'))$('retry').onclick=()=>{vivo(true);enviar(C)};
+ if($('wifi'))$('wifi').onclick=()=>directo(C);
  shPinta();
 }
 function pinta(){

@@ -14,7 +14,9 @@ function cbManual(A,opts){
  return P;
 }
 
-function cbEditor({A,file,blocks,opts,title}){
+// alCambiar(estado): se llama en cada cambio (y al salir de la app) para guardar el avance y poder retomarlo.
+// t0 y sel0: dónde estaba la línea verde y qué zona estaba elegida al retomar.
+function cbEditor({A,file,blocks,opts,title,alCambiar,t0,sel0}){
  const o=cbOpts(opts),T=A.T;
  const LUPA='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="margin-right:2px;vertical-align:-3px"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>';
  const hist=[];let toque=null,P=blocks.map(b=>Object.assign({},b)),sel=0,zoom=1,drag=null,playing=false,raf=0;
@@ -133,7 +135,7 @@ function cbEditor({A,file,blocks,opts,title}){
  }
  function tick(){const t=au.currentTime||0;ph.style.left=X(t)+'px';q('.tm').textContent=fmt(t)+' / '+fmt(T);q('[data-a=pl]').textContent=au.paused?'▶ Escuchar':'❚❚ Pausa'}
  function loop(){tick();if(!au.paused){const x=X(au.currentTime);if(x<tl.scrollLeft||x>tl.scrollLeft+tl.clientWidth-20)tl.scrollLeft=x-40;raf=requestAnimationFrame(loop)}}
- const selAt=t=>{sel=idxAt(P,t);draw()};
+ const selAt=t=>{sel=idxAt(P,t);draw();avisa()};
  const seek=t=>{au.currentTime=clamp(t,0,T-.05);selAt(au.currentTime)};
  // tocar la pista: mover la línea; arrastrar un corte: ajustarlo
  trk.addEventListener('pointerdown',e=>{
@@ -153,7 +155,7 @@ function cbEditor({A,file,blocks,opts,title}){
   q('.hd[data-h="'+i+'"]').style.left=X(t)+'px';const els=bks.querySelectorAll('.bk');els[i-1].style.width=(X(a.e)-X(a.s))+'px';els[i].style.left=X(b.s)+'px';els[i].style.width=(X(b.e)-X(b.s))+'px';drawWave()});
  const endDrag=()=>{if(!drag)return;if(drag.ph){drag=null;R.classList.remove('arr');selAt(au.currentTime);return}const i=drag.i,d=drag;drag=null;if(!d.mv){const r=trk.getBoundingClientRect();sel=idxAt(P,Tx(d.x0-r.left));draw();return} // un toque sobre un corte elige la zona
  rehaz(P[i-1]);rehaz(P[i]);apunta(d.antes,d.s0);draw()};
- trk.addEventListener('pointerup',e=>{if(toque&&toque.id===e.pointerId&&!pz&&Math.hypot(e.clientX-toque.x,e.clientY-toque.y)<10){const r=trk.getBoundingClientRect();sel=idxAt(P,Tx(e.clientX-r.left));draw()}toque=null;endDrag()});
+ trk.addEventListener('pointerup',e=>{if(toque&&toque.id===e.pointerId&&!pz&&Math.hypot(e.clientX-toque.x,e.clientY-toque.y)<10){const r=trk.getBoundingClientRect();sel=idxAt(P,Tx(e.clientX-r.left));draw();avisa()}toque=null;endDrag()});
  trk.addEventListener('pointercancel',()=>{toque=null});trk.addEventListener('pointercancel',endDrag);
  R.addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const b=P[sel],antes=foto(),s0=sel;
   if(f==='t'){b.t=e.target.value;b.p=TY[b.t].p}else b[f]=e.target.value;apunta(antes,s0);draw()});
@@ -161,8 +163,9 @@ function cbEditor({A,file,blocks,opts,title}){
  // zona nueva en un corte entre dos zonas: mete una zona nueva tomando tiempo de las zonas vecinas de trabajo
  // «Deshacer»: guarda cómo estaba la clase antes de cada cambio (hasta 100 pasos)
  const foto=()=>JSON.stringify(P);
- function apunta(antes,s0){if(antes!==foto()){hist.push({P:antes,sel:s0});if(hist.length>100)hist.shift()}q('[data-a=und]').disabled=!hist.length}
- function deshacer(){const o=hist.pop();if(o){P=JSON.parse(o.P);sel=Math.min(o.sel,P.length-1);draw()}q('[data-a=und]').disabled=!hist.length}
+ const avisa=()=>{if(alCambiar)try{alCambiar({blocks:P.map(x=>Object.assign({},x)),t:au.currentTime||0,sel})}catch(e){}};
+ function apunta(antes,s0){if(antes!==foto()){hist.push({P:antes,sel:s0});if(hist.length>100)hist.shift();avisa()}q('[data-a=und]').disabled=!hist.length}
+ function deshacer(){const o=hist.pop();if(o){P=JSON.parse(o.P);sel=Math.min(o.sel,P.length-1);draw();avisa()}q('[data-a=und]').disabled=!hist.length}
  function insEntre(i){
   const a=P[i-1],b=P[i];if(!a||!b)return;
   const toma=x=>locked(x)?0:Math.max(0,Math.min(30,Math.floor((x.e-x.s-10)/2)));
@@ -246,7 +249,8 @@ function cbEditor({A,file,blocks,opts,title}){
  tl.addEventListener('scroll',()=>{cancelAnimationFrame(wr);wr=requestAnimationFrame(drawWave)});
  const kz=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){e.preventDefault();deshacer()}};
  return new Promise(done=>{
-  const close=v=>{au.pause();cancelAnimationFrame(raf);URL.revokeObjectURL(url);R.remove();document.body.style.overflow='';removeEventListener('resize',draw);removeEventListener('keydown',kz);done(v)};
+  const fuera=()=>{if(document.visibilityState==='hidden')avisa()};document.addEventListener('visibilitychange',fuera);addEventListener('pagehide',avisa);
+  const close=v=>{document.removeEventListener('visibilitychange',fuera);removeEventListener('pagehide',avisa);au.pause();cancelAnimationFrame(raf);URL.revokeObjectURL(url);R.remove();document.body.style.overflow='';removeEventListener('resize',draw);removeEventListener('keydown',kz);done(v)};
   R.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;e.preventDefault();const b=P[sel],t=au.currentTime||0,antes=foto(),s0=sel;
    switch(a.dataset.a){
     case'und':deshacer();return;
@@ -280,6 +284,8 @@ function cbEditor({A,file,blocks,opts,title}){
   addEventListener('keydown',kz);
   addEventListener('resize',draw);
   au.addEventListener('pause',tick);au.addEventListener('seeked',tick);
+  if(sel0!=null)sel=clamp(sel0,0,P.length-1);
+  if(t0)au.addEventListener('loadedmetadata',()=>{au.currentTime=clamp(t0,0,T-.05);tick();const x=X(au.currentTime);tl.scrollLeft=Math.max(0,x-40)},{once:true});
   requestAnimationFrame(draw);
  });
 }
