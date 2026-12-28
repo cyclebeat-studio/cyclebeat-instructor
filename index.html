@@ -138,6 +138,7 @@ audio{width:100%;height:44px}
  <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 24</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -279,13 +280,16 @@ $('next').onclick=e=>{const o=e.target.closest('[data-open]');if(o)abrir(o.datas
 // pregunta a la nube si la laptop ya recibió las clases enviadas, y continúa las subidas cortadas
 let revisando=false;
 async function revisar(l){
- if(revisando)return;revisando=true;
+ if(revisando)return;revisando=true;let quitadas=0;
  try{for(const r of l){
   if(r.estado==='subiendo'||r.estado==='local'){enviar(r,true);continue}
-  if(r.estado!=='enviada')continue;
+  if(r.estado!=='enviada'&&r.estado!=='recibida')continue;
   const d=await fbEstado(r.id);
-  if(!d||d.estado==='recibido'){r.estado='recibida';await guardar(r);if(!$('vHome').classList.contains('hide'))home()}
+  // la borraron en la laptop de la sala: también desaparece de este teléfono
+  if(d&&d.estado==='borrado'){await tx('readwrite',s=>s.delete(r.id));quitadas++;if(C&&C.id===r.id){$('au').pause();C=null}continue}
+  if(r.estado==='enviada'&&(!d||d.estado==='recibido')){r.estado='recibida';await guardar(r);if(!$('vHome').classList.contains('hide'))home()}
  }}catch(e){}finally{revisando=false}
+ if(quitadas&&(!$('vHome').classList.contains('hide')||!$('vCls').classList.contains('hide')))home()
 }
 
 /* ---------- Nueva clase ---------- */
@@ -412,7 +416,19 @@ $('back').onclick=()=>{$('au').pause();C=null;home()};
 
 function start(){if(yo())home();else{$('who').textContent='';show('vLogin')}}
 start();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Actualizaciones: al volver a la app se busca la versión nueva; cuando llega, la app se recarga sola
+// (salvo si el instructor está creando o enviando una clase: entonces espera a que termine).
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ let recargar=false;const ocupado=()=>!!document.getElementById('cbEd')||!$('vNew').classList.contains('hide')||Object.keys(enviando).length>0;
+ const prueba=()=>{if(recargar&&!ocupado())location.reload()};
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  const busca=()=>reg.update().catch(()=>{});setInterval(busca,30*60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){busca();prueba()}});
+ }).catch(()=>{});
+ if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{recargar=true;prueba()});
+ setInterval(prueba,5000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('vHome').classList.contains('hide'))home()});
 addEventListener('online',()=>{if(!$('vHome').classList.contains('hide'))home()});
 }
 </script>
