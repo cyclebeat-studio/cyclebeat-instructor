@@ -80,7 +80,8 @@ const startLeft=()=>Live.st.started&&Live.st.startAt?Math.max(0,(Live.st.startAt
 const cbCode=()=>{try{return localStorage.getItem('cb_code')||''}catch(e){return ''}};
 const cmd=(c,x)=>fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json','X-CB-Code':cbCode()},body:JSON.stringify(Object.assign({cmd:c},x||{}))}).then(r=>r.json()).catch(()=>({error:'Sin conexión'}));
 function liveConnect(role,kind){
- const es=new EventSource('/events'+(role?'?role='+role+'&kind='+(kind||''):''));
+ const q=[];if(role)q.push('role='+role,'kind='+(kind||''));if(cbCode())q.push('k='+encodeURIComponent(cbCode()));
+ const es=new EventSource('/events'+(q.length?'?'+q.join('&'):''));
  es.onmessage=e=>{
   const m=JSON.parse(e.data);
   if(m.now){const o=m.now-Date.now();Live.off=Live.off?Live.off*.7+o*.3:o}
