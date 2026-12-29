@@ -122,10 +122,139 @@ audio{width:100%;height:44px}
 #shM .op.todos{border-color:#a3ff1270}
 #shBox{display:grid;gap:6px}
 #shBox .note b{color:#f5f5f5}
+/* guía de inicio (antes del código) */
+.gstep{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:8px}
+.gstep .gn{font:400 30px/1 "Bebas Neue",sans-serif;color:var(--acc)}
+.gstep b{color:var(--ink)}.gstep ul,.gstep ol{margin:0;padding-left:20px;display:grid;gap:4px;color:#d6d6d6;font-size:15px}
+.gok{color:var(--acc);font-weight:700}
+.gflow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;color:var(--mut)}
+.gflow div{background:var(--bg3);border-radius:12px;padding:10px 4px;display:grid;gap:4px}.gflow b{font:400 20px "Bebas Neue",sans-serif;color:var(--ink)}
+/* manual dentro de la app: solo con código activo, con el nombre del instructor de marca de agua */
+#vMan{position:relative}
+#manTx{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:15px;line-height:1.5;color:#dcdcdc}
+#manTx h2{font-size:30px;color:#fff;margin:26px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--acc);scroll-margin-top:70px}
+#manTx h2 span{display:block;color:var(--acc);font-size:34px}
+#manTx h3{font-size:13px;color:var(--acc);margin:18px 0 6px}
+#manTx p{margin:0 0 10px}#manTx strong{color:#fff}#manTx ul,#manTx ol{padding-left:20px;margin:0 0 10px}#manTx li{margin:3px 0}
+#manTx .mt{overflow-x:auto;margin:8px 0 14px;border-radius:12px;border:1px solid var(--line)}
+#manTx table{border-collapse:collapse;font-size:13px;min-width:100%}#manTx th{background:var(--acc);color:#0b0b0b;text-align:left;padding:7px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+#manTx td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}#manTx td:first-child{color:#fff;font-weight:600}
+#manTx .mz{display:inline-block;color:#0b0b0b;font:400 15px/1 "Bebas Neue",sans-serif;padding:3px 6px 1px;border-radius:5px}
+#manTx figure{margin:12px 0;text-align:center}#manTx img{max-width:100%;border-radius:12px;border:1px solid var(--line2);pointer-events:none}
+#manTx figcaption{font-size:12px;color:var(--mut);margin-top:4px}
+#manTx .mtoc{list-style:none;padding:0;margin:8px 0 0;counter-reset:t}#manTx .mtoc li{counter-increment:t;border-bottom:1px solid var(--line);margin:0}
+#manTx .mtoc a{display:flex;gap:12px;padding:11px 0;color:var(--ink);text-decoration:none;font-weight:600}#manTx .mtoc a::before{content:counter(t,decimal-leading-zero);color:var(--acc);font:400 20px/1 "Bebas Neue",sans-serif;width:26px}
+#termTx h2{font-size:30px;color:#fff;margin:0 0 2px}#termTx h3{color:var(--acc);margin-top:10px;font-size:12px}#termTx b{color:#fff}#termTx p,#termTx li{font-size:15px;color:#d6d6d6}#termTx ul{margin:0;padding-left:20px}
+#manWm{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:.14;background-repeat:repeat}
 </style>
 </head>
 <body>
 <div class="top"><div id="logo"></div><div class="me hide" id="me"><span id="who"></span><div class="av" id="av"></div></div></div>
+
+<!-- 0. Guía de inicio: lo primero que ve el instructor, antes de su código -->
+<div id="vGuia" class="col hide">
+ <div class="hero" style="margin-top:18px"><h3 style="color:var(--acc)">Bienvenido</h3><h1>Antes de empezar</h1>
+  <div class="note" style="font-size:15px">CYCLEBEAT convierte tu música en una clase completa de indoor cycling, lista para dar en la sala. Lee estos pasos y luego entra con tu código.</div></div>
+ <div class="gstep"><div class="gn">01</div><b>Instala la app en tu teléfono</b>
+  <div id="gInst"><ul><li><b>iPhone (Safari):</b> botón Compartir → «Añadir a pantalla de inicio» → Añadir.</li><li><b>Android (Chrome):</b> menú ⋮ → «Instalar app» o «Añadir a pantalla de inicio».</li></ul>
+  <div class="note" style="margin-top:6px">Así se abre a pantalla completa desde el ícono de CYCLEBEAT, como cualquier app. No ocupa espacio ni pasa por la tienda.</div></div></div>
+ <div class="gstep"><div class="gn">02</div><b>Pide tu código de instructor al estudio</b>
+  <div class="note" style="font-size:15px">Es personal y solo se escribe una vez en este teléfono. Con él envías tus clases a la sala y las das desde tu teléfono. No lo compartas con nadie.</div></div>
+ <div class="gstep"><div class="gn">03</div><b>Así vas a trabajar</b>
+  <div class="gflow"><div><b>Crea</b>Eliges tu pista</div><div><b>Ajusta</b>Zonas en la línea de tiempo</div><div><b>Envía</b>Llega sola a la sala</div><div><b>Da</b>Desde tu teléfono</div></div></div>
+ <div class="gstep"><div class="gn">04</div><b>Acepta los términos y condiciones</b>
+  <div class="note" style="font-size:15px">Antes de entrar con tu código, lees y aceptas las condiciones de confidencialidad y uso de la app.</div></div>
+ <div class="gstep"><div class="gn">05</div><b>Lee el manual completo</b>
+  <div class="note" style="font-size:15px">Al entrar con tu código se abre el manual del instructor con todos los detalles. Es confidencial: lleva tu nombre en cada página y solo se abre mientras tu código esté activo. Lo encuentras siempre en «Mis clases» → «Manual del instructor».</div></div>
+ <button class="pri" id="gGo">Ya lo leí, entrar con mi código</button>
+</div>
+
+<!-- Términos y condiciones: se aceptan antes de entrar (y otra vez si cambian) -->
+<div id="vTerm" class="col hide">
+ <div id="termTx" class="gstep" style="gap:6px"><h2>Términos y Condiciones de Uso y Acuerdo de Confidencialidad</h2>
+<p class="note">CYCLEBEAT · Aplicación del Instructor · Versión 1 (provisional) · Vigente desde el 29 de diciembre de 2026</p>
+
+<h3>Primera. Partes y objeto</h3>
+<p>1.1. El presente documento (en adelante, los «Términos») regula el acceso y uso de la aplicación CYCLEBEAT para instructores, del programa instalado en la sala, del manual del instructor y de todo material relacionado (en conjunto, la «Aplicación»), cuya titularidad corresponde a quien ostente los derechos sobre CYCLEBEAT y sobre el estudio en el que EL INSTRUCTOR dicta sus clases, en la ciudad de Lima, República del Perú (en adelante, «EL TITULAR»). Los datos de identificación de EL TITULAR se incorporarán en una versión posterior de los presentes Términos, cuya aceptación será solicitada a través de la Aplicación.</p>
+<p>1.2. Se denomina «EL INSTRUCTOR» a la persona natural a quien EL TITULAR asignó un código de acceso personal y que acepta los presentes Términos.</p>
+<p>1.3. Los presentes Términos tienen por objeto establecer las condiciones de uso de la Aplicación y las obligaciones de confidencialidad, propiedad intelectual, cesión de derechos sobre las clases y no divulgación que asume EL INSTRUCTOR.</p>
+
+<h3>Segunda. Aceptación y forma</h3>
+<p>2.1. EL INSTRUCTOR declara haber leído íntegramente los presentes Términos antes de aceptarlos. La aceptación se manifiesta de forma expresa al marcar la casilla «He leído y acepto» y pulsar «Aceptar y continuar», lo que constituye manifestación de voluntad expresa por medios electrónicos conforme al artículo 141 del Código Civil peruano, con plena validez y efectos jurídicos.</p>
+<p>2.2. EL TITULAR conserva un registro electrónico de la aceptación con el nombre de EL INSTRUCTOR, su código, la versión de los Términos aceptada y la fecha y hora de aceptación, el cual podrá ser utilizado como medio probatorio.</p>
+<p>2.3. Sin la aceptación de los presentes Términos no es posible acceder a la Aplicación.</p>
+
+<h3>Tercera. Código de acceso</h3>
+<p>3.1. El código de acceso es personal, intransferible y confidencial. EL INSTRUCTOR se obliga a no cederlo, prestarlo, divulgarlo ni permitir su uso por terceros.</p>
+<p>3.2. Toda actividad realizada con el código de EL INSTRUCTOR se presume realizada por este, salvo que haya comunicado previamente a EL TITULAR su pérdida o uso indebido.</p>
+<p>3.3. EL TITULAR podrá desactivar o reemplazar el código en cualquier momento, sin expresión de causa y sin que ello genere derecho a indemnización alguna.</p>
+
+<h3>Cuarta. Información confidencial</h3>
+<p>4.1. Se considera «Información Confidencial» toda información a la que EL INSTRUCTOR acceda con ocasión del uso de la Aplicación, incluyendo, sin carácter limitativo: el manual del instructor; el funcionamiento, la lógica, los criterios, los parámetros, los métodos y los algoritmos del programa; las planimetrías y clases; las pantallas, diseños e interfaces; la información de otros instructores; y cualquier dato técnico, comercial u operativo de EL TITULAR.</p>
+<p>4.2. La Información Confidencial constituye secreto empresarial de EL TITULAR, protegido por el Decreto Legislativo N.º 1044, Ley de Represión de la Competencia Desleal, y demás normas aplicables.</p>
+<p>4.3. EL INSTRUCTOR se obliga a:</p>
+<ul>
+<li>a) Mantener en estricta reserva la Información Confidencial y utilizarla únicamente para preparar, estudiar y dictar clases en el estudio de EL TITULAR.</li>
+<li>b) No copiar, reproducir, fotografiar, filmar, grabar, capturar la pantalla, imprimir, transcribir, reenviar, publicar ni exhibir, total o parcialmente, el manual, la Aplicación o cualquier Información Confidencial, por ningún medio.</li>
+<li>c) No revelar, entregar ni poner a disposición la Información Confidencial a terceros, en especial a otros estudios, gimnasios, salas de ciclismo indoor, marcas, empresas, programadores o desarrolladores.</li>
+<li>d) No utilizar la Información Confidencial, directa o indirectamente, para desarrollar, mejorar, replicar o asesorar en la creación de programas, aplicaciones, métodos o servicios similares o competidores.</li>
+<li>e) Comunicar de inmediato a EL TITULAR cualquier divulgación o uso no autorizado del que tenga conocimiento.</li>
+</ul>
+<p>4.4. El manual del instructor incorpora el nombre de EL INSTRUCTOR en cada página a efectos de identificar el origen de cualquier reproducción no autorizada. La aparición de dicho nombre en una copia, captura o reproducción constituirá indicio de que esta se originó en el acceso de EL INSTRUCTOR.</p>
+<p>4.5. Las obligaciones de confidencialidad se mantendrán vigentes durante todo el tiempo en que EL INSTRUCTOR tenga acceso a la Aplicación y por un plazo de <b>cinco (5) años</b> contados desde la terminación de su acceso, cualquiera que sea la causa.</p>
+
+<h3>Quinta. Propiedad intelectual</h3>
+<p>5.1. La Aplicación, el programa, su código, el manual, los diseños, la marca CYCLEBEAT, sus logotipos y demás elementos son de titularidad exclusiva de EL TITULAR y se encuentran protegidos por el Decreto Legislativo N.º 822, Ley sobre el Derecho de Autor, la Decisión 486 de la Comunidad Andina y demás normas aplicables.</p>
+<p>5.2. Los presentes Términos otorgan a EL INSTRUCTOR únicamente una licencia de uso personal, limitada, no exclusiva, intransferible y revocable, para los fines indicados en la cláusula 4.3 a). Ningún derecho de propiedad se transfiere a EL INSTRUCTOR.</p>
+<p>5.3. Queda prohibido descompilar, desensamblar, aplicar ingeniería inversa, modificar o intentar obtener el código fuente de la Aplicación, así como eludir sus medidas de seguridad.</p>
+<p>5.4. Cesión de derechos sobre las clases. Todas las planimetrías, clases y demás contenidos que EL INSTRUCTOR cree, edite o configure en la Aplicación (en adelante, las «Clases») pasan a ser de titularidad exclusiva de EL TITULAR desde el momento en que son enviadas a los servidores de CYCLEBEAT, por cualquiera de sus vías (internet o red local del estudio).</p>
+<p>5.5. Para tal efecto, EL INSTRUCTOR cede a EL TITULAR, en forma exclusiva, total, definitiva y gratuita, todos los derechos patrimoniales que pudieran corresponderle sobre las Clases, por todo el plazo de protección legal, para todos los países y para todas las modalidades de explotación conocidas o por conocerse, incluidas, sin carácter limitativo, su reproducción, almacenamiento, modificación, adaptación, transformación, distribución, comunicación pública, puesta a disposición, uso en el estudio o en otros establecimientos, cesión o licencia a terceros y su incorporación a la Aplicación o a otros productos de EL TITULAR. La presente cesión consta por escrito en soporte electrónico, conforme al Decreto Legislativo N.º 822 y al artículo 141-A del Código Civil.</p>
+<p>5.6. EL INSTRUCTOR autoriza expresamente a EL TITULAR a modificar, renombrar, compartir con otros instructores, adaptar o eliminar las Clases, y declara que tales actos no afectan su honor ni su reputación. Los derechos morales que la ley reconoce como irrenunciables quedan a salvo en los términos de dicha ley.</p>
+<p>5.7. La cesión comprende la planimetría, la estructura de bloques, zonas, técnicas, cadencias, intervalos, indicaciones y demás elementos de la clase. No comprende las obras musicales ni las grabaciones contenidas en las pistas de audio, que pertenecen a sus respectivos titulares.</p>
+<p>5.8. EL INSTRUCTOR podrá conservar en su dispositivo una copia de sus Clases únicamente para estudiarlas y dictarlas en el estudio de EL TITULAR, mientras mantenga su acceso. Queda prohibido utilizarlas, reproducirlas o explotarlas en cualquier otro establecimiento, plataforma o medio.</p>
+
+<h3>Sexta. Uso permitido y prohibido</h3>
+<p>6.1. EL INSTRUCTOR se obliga a usar la Aplicación conforme a la ley, a los presentes Términos y a la buena fe.</p>
+<p>6.2. Queda prohibido: acceder o intentar acceder a clases, datos o cuentas de otros instructores; alterar o interferir con el funcionamiento de la Aplicación; utilizarla fuera del estudio de EL TITULAR o para fines distintos a los autorizados; y usar las clases compartidas por otros instructores fuera del estudio.</p>
+
+<h3>Séptima. Contenido musical</h3>
+<p>7.1. EL INSTRUCTOR es el único responsable de las pistas de audio que carga en la Aplicación y declara contar con las autorizaciones necesarias para su uso. EL INSTRUCTOR mantendrá indemne a EL TITULAR frente a cualquier reclamo de terceros derivado de dichas pistas.</p>
+
+<h3>Octava. Protección de datos personales</h3>
+<p>8.1. En cumplimiento de la Ley N.º 29733, Ley de Protección de Datos Personales, y su Reglamento, EL INSTRUCTOR otorga su consentimiento libre, previo, expreso, informado e inequívoco para que EL TITULAR trate los siguientes datos: nombre, código de acceso, clases creadas, registros de uso y registro de aceptación de los presentes Términos.</p>
+<p>8.2. Finalidad: gestionar el acceso a la Aplicación, el envío y dictado de clases, la seguridad del sistema y el cumplimiento de los presentes Términos, incluida su eventual defensa en sede administrativa o judicial.</p>
+<p>8.3. Los datos se almacenan en servicios de almacenamiento en la nube de Google (Firebase), cuyos servidores pueden encontrarse fuera del Perú, lo que EL INSTRUCTOR autoriza expresamente como flujo transfronterizo.</p>
+<p>8.4. Los datos se conservarán mientras EL INSTRUCTOR tenga acceso a la Aplicación y durante el plazo de vigencia de las obligaciones de confidencialidad.</p>
+<p>8.5. EL INSTRUCTOR puede ejercer sus derechos de acceso, rectificación, cancelación y oposición comunicándose con EL TITULAR a través de la administración del estudio.</p>
+
+<h3>Novena. Incumplimiento</h3>
+<p>9.1. El incumplimiento de cualquiera de las obligaciones de los presentes Términos facultará a EL TITULAR a desactivar de inmediato el acceso de EL INSTRUCTOR, sin perjuicio de exigir la indemnización por los daños y perjuicios causados, incluidos el daño emergente, el lucro cesante y el daño moral, conforme a los artículos 1321 y siguientes del Código Civil, y de ejercer las acciones civiles, administrativas y penales que correspondan.</p>
+<p>9.2. EL INSTRUCTOR reconoce que la divulgación de la Información Confidencial puede causar a EL TITULAR un perjuicio grave y de difícil reparación, por lo que EL TITULAR podrá solicitar las medidas cautelares que estime necesarias.</p>
+
+<h3>Décima. Modificaciones</h3>
+<p>10.1. EL TITULAR podrá modificar los presentes Términos. Las modificaciones se comunicarán a través de la Aplicación, que solicitará su aceptación expresa antes de permitir su uso.</p>
+
+<h3>Undécima. Legislación aplicable y jurisdicción</h3>
+<p>11.1. Los presentes Términos se rigen por las leyes de la República del Perú.</p>
+<p>11.2. Para cualquier controversia derivada de su interpretación o cumplimiento, las partes se someten a la competencia de los jueces y tribunales del Distrito Judicial de Lima, renunciando al fuero de sus domicilios.</p>
+
+<h3>Duodécima. Disposiciones finales</h3>
+<p>12.1. Si alguna disposición de los presentes Términos fuera declarada nula o inaplicable, las demás conservarán plena validez.</p>
+<p>12.2. La falta de ejercicio por EL TITULAR de cualquier derecho previsto en los presentes Términos no implicará renuncia a este.</p>
+</div>
+ <label class="op" style="flex-direction:row;align-items:center;gap:12px;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:14px;padding:14px"><input type="checkbox" id="termOk"> He leído y acepto los términos y condiciones de confidencialidad y uso de la app.</label>
+ <button class="pri" id="termGo" disabled>Aceptar y continuar</button>
+ <button class="ghost" id="termBack">‹ Volver</button>
+</div>
+
+<!-- Manual del instructor (solo con código activo) -->
+<div id="vMan" class="col hide">
+ <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="sm" id="manBack" style="width:auto">‹ Mis clases</button><span class="note">Confidencial</span></div>
+ <div class="hero"><h3 style="color:var(--acc)">Manual del instructor</h3><h1 id="manTit">Todo lo que necesitas saber</h1><div class="note" id="manSt">Abriendo el manual…</div></div>
+ <div id="manTx"></div>
+ <button class="pri hide" id="manFin">Empezar a usar CYCLEBEAT</button>
+ <div id="manWm" class="hide"></div>
+</div>
 
 <!-- 1. Entrar con el código del instructor -->
 <div id="vLogin" class="col hide">
@@ -135,6 +264,7 @@ audio{width:100%;height:44px}
   <input id="code" placeholder="Código (ej.: K7P2QX9M)" autocomplete="off" autocapitalize="characters" style="font:600 20px Barlow;letter-spacing:.12em;text-transform:uppercase">
   <button class="pri" id="enter">Entrar</button>
  </div>
+ <button class="ghost" id="gVer">‹ Ver otra vez los pasos para empezar</button>
 </div>
 
 <!-- 2. Mis clases -->
@@ -145,8 +275,9 @@ audio{width:100%;height:44px}
  <div class="secth"><h3>Todas tus clases</h3><span class="note" id="cnt"></span></div>
  <div id="lst" class="lst"></div>
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
+ <button id="manOpen" style="margin-top:4px">📖 Manual del instructor</button>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
- <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 34</div>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 36</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -242,7 +373,7 @@ audio{width:100%;height:44px}
 {
 const $=i=>document.getElementById(i);
 $('logo').innerHTML=logo();
-const views=['vLogin','vHome','vNew','vCls','vSala'];
+const views=['vGuia','vTerm','vLogin','vHome','vNew','vCls','vSala','vMan'];
 /* La sala: la laptop publica en la nube su dirección dentro del wifi del estudio. Se guarda en el teléfono por si
    en la sala no hay internet. Sin dirección conocida se usa cyclebeat.local (no todos los teléfonos la encuentran). */
 const SALA=()=>{try{return JSON.parse(localStorage.cb_sala||'{}')}catch(e){return {}}};
@@ -256,8 +387,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sala]');if
  clearTimeout(salaT);salaT=setTimeout(()=>{if(m&&document.visibilityState==='visible'){m.style.color='var(--bad,#ff6b6b)';
   m.innerHTML=hot?'No se pudo abrir. Este botón solo funciona conectado a la red <b>CYCLEBEAT-SALA</b>.':'No se pudo abrir. Revisa que estés en el <b>wifi del estudio</b> (no en datos móviles) y que CYCLEBEAT esté abierto en la laptop. También puedes escanear el QR de la pantalla de espera.'}},9000);
  location.href='http://'+ip+':'+port+'/instructor'});
-const TAB={vHome:'home',vCls:'home',vNew:'nuevo',vSala:'sala'};
-const show=v=>{views.forEach(x=>$(x).classList.toggle('hide',x!==v));document.body.classList.toggle('notab',v==='vLogin'||v==='vNew');
+const TAB={vHome:'home',vCls:'home',vNew:'nuevo',vSala:'sala',vMan:'home'};
+const show=v=>{views.forEach(x=>$(x).classList.toggle('hide',x!==v));document.body.classList.toggle('notab',v==='vLogin'||v==='vNew'||v==='vGuia'||v==='vTerm');
  document.querySelectorAll('#tabs [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===TAB[v]));scrollTo(0,0)};
 const ini=n=>String(n||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
 const miniH=(P,T)=>P.map(b=>'<i style="left:'+(b.s/T*100)+'%;width:'+((b.e-b.s)/T*100)+'%;height:'+(b.k*9+8)+'%;background:'+colOf(b)+'"></i>').join('');
@@ -281,7 +412,7 @@ const una=id=>tx('readonly',s=>s.get(id));
 const yo=()=>{try{return JSON.parse(localStorage.cb_yo||'null')}catch(e){return null}};
 $('enter').onclick=async()=>{
  $('enter').disabled=true;
- try{const c=await fbCodigo($('code').value);localStorage.cb_yo=JSON.stringify(c);home()}
+ try{const c=await fbCodigo($('code').value);localStorage.cb_yo=JSON.stringify(c);registraTerminos();if(!localStorage.cb_manVisto)manual(true);else home()}
  catch(e){alert(e.message.includes('fetch')?'Sin conexión a internet.':e.message)}
  finally{$('enter').disabled=false}
 };
@@ -579,7 +710,45 @@ $('shr').onclick=async()=>{
 };
 
 
-function start(){if(yo())home();else{$('who').textContent='';show('vLogin')}}
+function start(){if(yo()){if(!termAcepto())return terminos(home);registraTerminos();home()}else{$('who').textContent='';$('me').classList.add('hide');show('vGuia')}}
+/* ---------- Guía de inicio y manual ---------- */
+const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const TERM_VER='1',termAcepto=()=>localStorage.cb_terminos===TERM_VER;
+let termSig=null;
+function terminos(sig){termSig=sig;$('termOk').checked=false;$('termGo').disabled=true;$('termBack').classList.toggle('hide',!!yo());show('vTerm')}
+$('termOk').onchange=()=>{$('termGo').disabled=!$('termOk').checked};
+$('termBack').onclick=()=>show('vGuia');
+$('termGo').onclick=()=>{localStorage.cb_terminos=TERM_VER;localStorage.cb_terminosFecha=new Date().toISOString();const f=termSig;termSig=null;registraTerminos();f?f():show('vLogin')};
+// queda anotado en la nube (lo ve el estudio en «Instructores»); si no hay internet, se reintenta al abrir la app
+async function registraTerminos(){const y=yo();if(!y||!termAcepto()||localStorage.cb_terminosNube===y.code+TERM_VER)return;
+ try{const s=await fbToken();await fbReq('/aceptaciones/'+y.code,{method:'PATCH',body:JSON.stringify(toFS({nombre:y.nombre||'',version:TERM_VER,fecha:localStorage.cb_terminosFecha||new Date().toISOString(),uid:s.uid}))});localStorage.cb_terminosNube=y.code+TERM_VER}catch(e){}}
+$('gGo').onclick=()=>{if(termAcepto())show('vLogin');else terminos()};$('gVer').onclick=()=>{guiaUI();show('vGuia')};
+function guiaUI(){if(instalada())$('gInst').innerHTML='<div class="gok">✓ Ya la tienes instalada en este teléfono.</div>'}
+guiaUI();
+// El manual viaja cifrado; la llave solo la entrega la nube a los códigos activos (la deja la laptop del estudio).
+const b64u=s=>Uint8Array.from(s.match(/../g).map(h=>parseInt(h,16)));
+async function manual(primera){
+ const y=yo();if(!y)return start();
+ show('vMan');$('manTx').innerHTML='';$('manFin').classList.toggle('hide',!primera);$('manSt').textContent='Abriendo el manual…';$('manSt').style.color='';
+ try{
+  await fbCodigo(y.code); // si el estudio quitó el código, aquí se corta
+  let eq=null;try{eq=fromFS(await fbReq('/equipo/'+y.code))}catch(e){}
+  if(!eq||!/^[0-9a-f]{64}$/.test(eq.mk||''))throw new Error('El manual todavía no está listo para tu código. Pide al estudio que abra CYCLEBEAT en la laptop y vuelve a intentarlo en un minuto.');
+  const r=await fetch('manual.bin',{cache:'no-cache'});if(!r.ok)throw new Error('No se pudo descargar el manual.');
+  const buf=new Uint8Array(await r.arrayBuffer()),k=await crypto.subtle.importKey('raw',b64u(eq.mk),'AES-GCM',false,['decrypt']);
+  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12)));
+  $('manTx').innerHTML=html;$('manSt').textContent=primera?'Léelo con calma: aquí están todos los pasos. Al final pulsa «Empezar a usar CYCLEBEAT». Siempre lo encuentras en «Mis clases».':'Toca un capítulo para ir directo a él.';
+  marca(y.nombre);
+ }catch(e){$('manSt').style.color='var(--bad)';$('manSt').textContent=/fetch|network|Failed/i.test(e.message)?'Necesitas internet para abrir el manual.':e.message;if(primera)$('manFin').classList.remove('hide')}
+}
+function marca(nom){const t=(nom||'Instructor')+' · Confidencial',w=$('manWm');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="300" height="190"><text x="150" y="105" fill="#fff" font-family="Barlow,sans-serif" font-size="17" font-weight="700" text-anchor="middle" transform="rotate(-28 150 95)">'+esc(t)+'</text></svg>';
+ w.style.backgroundImage='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';w.classList.remove('hide')}
+$('manTx').addEventListener('contextmenu',e=>e.preventDefault());
+$('manTx').addEventListener('click',e=>{const a=e.target.closest('a[href^="#m"]');if(a){e.preventDefault();const h=document.getElementById(a.getAttribute('href').slice(1));if(h)h.scrollIntoView({behavior:'smooth'})}});
+const manCerrar=()=>{$('manTx').innerHTML='';$('manWm').classList.add('hide');home()};
+$('manBack').onclick=manCerrar;$('manFin').onclick=()=>{localStorage.cb_manVisto='1';manCerrar()};
+$('manOpen').onclick=()=>manual(false);
 start();
 // Actualizaciones: al volver a la app se busca la versión nueva; cuando llega, la app se recarga sola
 // (salvo si el instructor está creando o enviando una clase: entonces espera a que termine).
