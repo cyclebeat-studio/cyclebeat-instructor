@@ -277,7 +277,7 @@ audio{width:100%;height:44px}
  <div class="note">Las clases se guardan en este teléfono para que las estudies cuando quieras. La sala las recibe sola por internet cuando el programa CYCLEBEAT está abierto.</div>
  <button id="manOpen" style="margin-top:4px">📖 Manual del instructor</button>
  <button id="logout" class="ghost" style="margin-top:4px">Salir (cambiar de código)</button>
- <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 36</div>
+ <div class="note" id="ver" style="text-align:center;margin-top:6px">CYCLEBEAT · versión 39</div>
 </div>
 
 <!-- 3. Nueva clase -->
@@ -432,7 +432,7 @@ async function home(){
   $('next').innerHTML='<div class="hero"><h3 style="color:var(--acc)">Tu próxima clase · '+esc(fechaTx(prox.fec))+'</h3><div class="big">'+esc(prox.nom)+'</div><div class="meta"><span>'+fmt(prox.clase.T)+'</span><span>'+prox.clase.blocks.length+' bloques</span><span>'+Math.round((z[3]+z[4])/60)+' min en Z4–Z5</span><span class="chip '+c[0]+'">'+c[1]+'</span></div><div class="mini">'+miniH(prox.clase.blocks,prox.clase.T)+'</div><div class="acts"><button data-open="'+esc(prox.id)+'">Estudiar</button><button class="pri" data-go="sala">Ir a la sala</button></div></div>'}
  else $('next').innerHTML='<div class="hero"><h3 style="color:var(--acc)">Empieza aquí</h3><div class="big">Crea tu próxima clase</div><div class="note">Elige tu pista y el programa arma la planimetría a partir de la música.</div><button class="pri" data-go="new">Nueva clase</button></div>';
  $('lst').innerHTML=l.length?l.map(r=>{const c=CHIP[r.estado]||CHIP.local;return '<div class="it" data-id="'+esc(r.id)+'"><div class="mini">'+miniH(r.clase.blocks,r.clase.T)+'</div><div><b>'+esc(r.nom)+'</b><span class="m">'+esc(fechaTx(r.fec))+' · '+fmt(r.clase.T)+' · '+r.clase.blocks.length+' bloques</span><span class="chip '+c[0]+'">'+c[1]+'</span></div></div>'}).join(''):'<div class="empty"><b>Todavía no tienes clases</b>Crea la primera con «Nueva».</div>';
- revisar(l);
+ revisar(l);recibirOtorgadas();
 }
 $('lst').onclick=e=>{const it=e.target.closest('[data-id]');if(it)abrir(it.dataset.id)};
 $('next').onclick=e=>{const o=e.target.closest('[data-open]');if(o)abrir(o.dataset.open)};
@@ -445,7 +445,7 @@ async function revisar(l){
   if(r.metaPend){await asegurarMeta(r,r.metaPend);continue}
   if(r.estado!=='enviada'&&r.estado!=='recibida')continue;
   if(r.nomNube){try{await ajustesNube(r);delete r.nomNube;await guardar(r)}catch(e){}}
-  const d=await fbEstado(r.id);
+  let d;try{d=await fbEstado(r.id)}catch(e){if(e.status===403)continue;throw e} // recién otorgada: la laptop todavía la está pasando a este teléfono
   // planimetría editada en la laptop de la sala (solo si es más nueva que la última edición de este teléfono)
   if(d&&typeof d.blocks==='string'&&d.bupd&&d.bupd>(r.bupd||'')){try{const B=JSON.parse(d.blocks);if(Array.isArray(B)&&B.length){r.clase.blocks=B;r.bupd=d.bupd;await guardar(r);if(C&&C.id===r.id){C=r;if($('au').paused)abrir(r.id)}else if(!$('vHome').classList.contains('hide'))home()}}catch(e){}}
   // nombre cambiado en la laptop de la sala: también cambia aquí (salvo que el cambio de este teléfono todavía no llegue)
@@ -456,6 +456,40 @@ async function revisar(l){
   if(r.estado==='enviada'&&(!d||d.estado==='recibido')){r.estado='recibida';await guardar(r);if(!$('vHome').classList.contains('hide'))home()}
  }}catch(e){}finally{revisando=false}
  if(quitadas&&(!$('vHome').classList.contains('hide')||!$('vCls').classList.contains('hide')))home()
+}
+
+/* ---------- Clases que te otorga la laptop de la sala ----------
+   Desde la laptop se le puede dar una clase a un instructor (por ejemplo, la que creó en un teléfono anterior).
+   Llega sola: se baja de la nube con su música, se comprueba la huella y queda en «Mis clases», lista para editar y compartir. */
+let otorgando=false;
+const MIME={mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',flac:'audio/flac'};
+async function recibirOtorgadas(){
+ const y=yo();if(!y||otorgando)return;otorgando=true;let n=0;
+ try{
+  let eq;try{eq=fromFS(await fbReq('/equipo/'+y.code))}catch(e){return}
+  for(const eid of String(eq.entregas||'').split(',').filter(x=>/^[0-9a-f]{24}$/.test(x))){
+   try{
+    const m=fromFS(await fbReq('/entregas/'+eid));if(m.estado!=='listo'||m.code!==y.code||!m.nubeId)continue;
+    if(!(await una(m.nubeId))){
+     const partes=[];let pt='';
+     do{const j=await fbReq('/entregas/'+eid+'/partes?pageSize=4'+(pt?'&pageToken='+encodeURIComponent(pt):''));for(const d of j.documents||[])partes.push({k:String(d.name).split('/').pop(),d:fromFS(d).d});pt=j.nextPageToken||''}while(pt);
+     partes.sort((a,b)=>a.k.localeCompare(b.k));if(partes.length!==m.partes)continue;
+     const buf=new Uint8Array(m.size);let o=0;for(const p of partes){if(o+p.d.length>m.size){o=-1;break}buf.set(p.d,o);o+=p.d.length}
+     if(o!==m.size)continue;
+     const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('');if(sha!==m.sha)continue;
+     const jl=new DataView(buf.buffer).getUint32(0),clase=JSON.parse(new TextDecoder().decode(buf.subarray(4,4+jl)));
+     ['code','comp','src','recibida','nubeId'].forEach(k=>delete clase[k]);
+     const ext=/^[a-z0-9]{2,4}$/.test(m.ext||'')?m.ext:'mp3';
+     const r={id:m.nubeId,code:y.code,ins:clase.ins||m.ins,nom:clase.nom||m.nom,fec:clase.fec||m.fec,file:(clase.nom||'clase')+'.'+ext,ext,creado:clase.upd||m.creado,estado:'recibida',clase,audio:new Blob([buf.subarray(4+jl)],{type:MIME[ext]||'audio/mpeg'}),liviano:true,comp:m.para||''};
+     if(m.bupd)r.bupd=m.bupd;
+     await guardar(r);n++;
+    }
+    const s=await fbToken();
+    await fbReq('/entregas/'+eid+'?updateMask.fieldPaths=estado&updateMask.fieldPaths=uid',{method:'PATCH',body:JSON.stringify(toFS({estado:'tomada',uid:s.uid}))});
+   }catch(e){}
+  }
+ }finally{otorgando=false}
+ if(n&&!$('vHome').classList.contains('hide'))home();
 }
 
 /* ---------- Nueva clase ---------- */
@@ -764,7 +798,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(!$('vHome').classList.contains('hide'))home();else revisarTodas()});
 // también con una clase abierta: así le llegan los cambios hechos en la laptop (nombre, planimetría) sin volver a «Mis clases»
-async function revisarTodas(){const y=yo();if(!y||document.getElementById('cbEd'))return;revisar((await todas()).filter(r=>r.id!==BORR&&r.code===y.code))}
+async function revisarTodas(){const y=yo();if(!y||document.getElementById('cbEd'))return;recibirOtorgadas();revisar((await todas()).filter(r=>r.id!==BORR&&r.code===y.code))}
 setInterval(()=>{if(document.visibilityState==='visible')revisarTodas()},30000);
 addEventListener('online',()=>{if(!$('vHome').classList.contains('hide'))home()});
 }

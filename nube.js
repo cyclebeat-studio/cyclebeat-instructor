@@ -35,7 +35,7 @@ function toFS(o){const f={};for(const[k,v]of Object.entries(o)){
  if(v==null)f[k]={nullValue:null};else if(v instanceof Uint8Array)f[k]={bytesValue:b64(v)};
  else if(typeof v==='boolean')f[k]={booleanValue:v};else if(typeof v==='number')f[k]=Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
  else f[k]={stringValue:String(v)}}return{fields:f}}
-function fromFS(d){const o={};for(const[k,v]of Object.entries(d.fields||{}))o[k]=v.stringValue??(v.integerValue!=null?+v.integerValue:v.doubleValue??v.booleanValue??null);return o}
+function fromFS(d){const o={};for(const[k,v]of Object.entries(d.fields||{}))o[k]=v.stringValue??(v.integerValue!=null?+v.integerValue:v.doubleValue??v.booleanValue??(v.bytesValue!=null?Uint8Array.from(atob(v.bytesValue),c=>c.charCodeAt(0)):null));return o}
 
 /* ---------- Instructor ---------- */
 async function fbCodigo(code){
